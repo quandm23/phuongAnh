@@ -46,6 +46,7 @@ export function JourneyMap({ program }: JourneyMapProps) {
             key={stage.id}
             stage={stage}
             position={positions[i]}
+            onClick={() => {}}
           />
         ))}
       </svg>
