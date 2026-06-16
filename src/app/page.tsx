@@ -31,9 +31,9 @@ export default function Home() {
     <div className="relative min-h-screen bg-[#F8FAFC]">
       <Navbar />
       
-      <main className="mx-auto max-w-[1440px] px-4 md:px-6 lg:px-8 space-y-16 pb-24">
-        <HeroSection />
-        
+      <HeroSection />
+      
+      <main className="mx-auto max-w-[1440px] px-4 md:px-6 lg:px-8 space-y-16 pb-24 pt-16">
         <div className="space-y-4">
           <div className="text-center space-y-2">
             <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-800">

@@ -12,17 +12,29 @@ export function JourneyPath({ d, precedingStatus }: JourneyPathProps) {
   const isActive = precedingStatus === 'completed';
 
   return (
-    <path
-      d={d}
-      fill="none"
-      stroke="var(--journey-path-color, hsl(var(--muted-foreground)))"
-      strokeWidth={3}
-      strokeLinecap="round"
-      strokeDasharray="8 8"
-      className={isActive ? 'journey-path-active' : 'journey-path-inactive'}
-      style={{
-        opacity: isActive ? 1 : 0.35,
-      }}
-    />
+    <g>
+      {/* Highlight/Shadow to make the dashed line pop against complex map backgrounds */}
+      <path
+        d={d}
+        fill="none"
+        stroke="rgba(255, 255, 255, 0.7)"
+        strokeWidth={12}
+        strokeLinecap="round"
+        strokeDasharray="16 16"
+      />
+      {/* Main path */}
+      <path
+        d={d}
+        fill="none"
+        stroke={isActive ? '#F59E0B' : '#6B5B4E'} // Bright Amber for active, Dark Brown for inactive
+        strokeWidth={6}
+        strokeLinecap="round"
+        strokeDasharray="16 16"
+        className={isActive ? 'journey-path-active animate-pulse' : 'journey-path-inactive'}
+        style={{
+          opacity: isActive ? 1 : 0.8,
+        }}
+      />
+    </g>
   );
 }
