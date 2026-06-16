@@ -1,0 +1,49 @@
+/* src/styles/journey.css */
+
+@keyframes dash-flow {
+  to {
+    stroke-dashoffset: -32;
+  }
+}
+
+.journey-path-active {
+  stroke: var(--journey-path-active-color, hsl(var(--primary)));
+  animation: dash-flow 1.5s linear infinite;
+}
+
+.journey-path-inactive {
+  stroke-dasharray: 8 8;
+}
+
+/* Pulse cho node đang active */
+@keyframes node-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 hsl(var(--primary) / 0.4);
+  }
+  50% {
+    box-shadow: 0 0 0 8px hsl(var(--primary) / 0);
+  }
+}
+
+.journey-node-active-ring {
+  animation: node-pulse 2s ease-in-out infinite;
+}
+
+/* Celebration khi vừa unlock node mới */
+@keyframes node-unlock {
+  0% {
+    transform: scale(0.8);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.journey-node-unlocked {
+  animation: node-unlock 0.5s ease-out;
+}
