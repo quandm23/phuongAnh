@@ -27,7 +27,7 @@ export default function MapPage() {
   }
 
   return (
-    <div className="relative h-screen bg-[#A4D7CC] overflow-hidden flex flex-col">
+    <div className="relative h-screen bg-gradient-to-b from-blue-50 via-[#A4D7CC] to-teal-700 overflow-hidden flex flex-col">
       <Navbar />
       
       <main className="flex-1 w-full pt-[72px]">

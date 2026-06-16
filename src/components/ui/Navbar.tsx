@@ -26,12 +26,13 @@ export function Navbar() {
           <span className="font-bold text-lg hidden sm:block">Digital Era Talent</span>
         </div>
 
-        {/* Center: Navigation */}
-        <nav className="hidden md:flex items-center gap-8 font-medium text-sm text-slate-600">
-          <Link href="/map" className="text-primary font-semibold hover:opacity-80 transition-opacity">
-            Tinh Hoa Map
-          </Link>
-        </nav>
+        {/* Center: Progress Indicator */}
+        <div className="hidden md:flex items-center gap-4 bg-slate-100 px-4 py-2 rounded-full border border-slate-200">
+          <span className="text-sm font-semibold text-slate-700">Hành trình: 0/6 đảo</span>
+          <div className="w-24 h-2 bg-slate-200 rounded-full overflow-hidden">
+            <div className="w-0 h-full bg-primary rounded-full"></div>
+          </div>
+        </div>
 
         {/* Right: Actions */}
         <div className="flex items-center gap-4">
@@ -41,7 +42,7 @@ export function Navbar() {
           <div className="w-9 h-9 rounded-full bg-slate-200 border-2 border-white shadow-sm overflow-hidden hidden sm:block">
             <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Felix" alt="Avatar" className="w-full h-full object-cover" />
           </div>
-          <button className="hidden md:block px-5 py-2 bg-primary text-white text-sm font-semibold rounded-full shadow-md shadow-primary/20 hover:bg-primary/90 transition-all">
+          <button className="hidden md:block px-5 py-2.5 bg-primary text-white text-sm font-semibold rounded-xl shadow-md shadow-primary/20 hover:bg-primary/90 transition-all">
             Continue Journey
           </button>
           
