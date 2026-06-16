@@ -2,6 +2,7 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { ArrowRight, Sparkles, Rocket } from 'lucide-react';
+import Link from 'next/link';
 
 export function HeroSection() {
   return (
@@ -51,12 +52,12 @@ export function HeroSection() {
             </div>
 
             <div className="flex flex-col sm:flex-row items-center gap-4 pt-4">
-              <button className="w-full sm:w-auto px-8 py-4 bg-primary text-white font-semibold rounded-full shadow-lg shadow-primary/30 hover:bg-primary/90 hover:shadow-primary/50 transition-all flex items-center justify-center gap-2">
-                <span>View Journey</span>
+              <Link href="/map" className="w-full sm:w-auto px-8 py-4 bg-primary text-white font-semibold rounded-full shadow-lg shadow-primary/30 hover:bg-primary/90 hover:shadow-primary/50 transition-all flex items-center justify-center gap-2">
+                <span>Tinh Hoa Map</span>
                 <ArrowRight className="w-5 h-5" />
-              </button>
+              </Link>
               <button className="w-full sm:w-auto px-8 py-4 bg-white/80 backdrop-blur-md text-slate-700 font-semibold rounded-full border border-slate-200 hover:bg-white transition-all shadow-sm">
-                Learn More
+                Tìm Hiểu Thêm
               </button>
             </div>
           </motion.div>

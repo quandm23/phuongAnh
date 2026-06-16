@@ -55,6 +55,12 @@
       "regex": "^/journey/result(?:/)?$",
       "routeKeys": {},
       "namedRegex": "^/journey/result(?:/)?$"
+    },
+    {
+      "page": "/map",
+      "regex": "^/map(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/map(?:/)?$"
     }
   ],
   "dataRoutes": [],

@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { Bell, Menu, Rocket } from 'lucide-react';
 import { motion } from 'framer-motion';
+import Link from 'next/link';
 
 export function Navbar() {
   const [isScrolled, setIsScrolled] = useState(false);
@@ -27,11 +28,9 @@ export function Navbar() {
 
         {/* Center: Navigation */}
         <nav className="hidden md:flex items-center gap-8 font-medium text-sm text-slate-600">
-          <a href="#" className="text-primary font-semibold">Journey</a>
-          <a href="#" className="hover:text-primary transition-colors">Profile</a>
-          <a href="#" className="hover:text-primary transition-colors">AI Challenge</a>
-          <a href="#" className="hover:text-primary transition-colors">Interview</a>
-          <a href="#" className="hover:text-primary transition-colors">Results</a>
+          <Link href="/map" className="text-primary font-semibold hover:opacity-80 transition-opacity">
+            Tinh Hoa Map
+          </Link>
         </nav>
 
         {/* Right: Actions */}

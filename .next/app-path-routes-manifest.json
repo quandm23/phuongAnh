@@ -2,8 +2,9 @@
   "/api/journey/progress/route": "/api/journey/progress",
   "/_not-found/page": "/_not-found",
   "/page": "/",
-  "/journey/assessment/page": "/journey/assessment",
+  "/map/page": "/map",
   "/journey/registration/page": "/journey/registration",
-  "/journey/result/page": "/journey/result",
-  "/journey/interview/page": "/journey/interview"
+  "/journey/assessment/page": "/journey/assessment",
+  "/journey/interview/page": "/journey/interview",
+  "/journey/result/page": "/journey/result"
 }

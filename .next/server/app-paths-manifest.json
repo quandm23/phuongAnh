@@ -2,8 +2,9 @@
   "/api/journey/progress/route": "app/api/journey/progress/route.js",
   "/_not-found/page": "app/_not-found/page.js",
   "/page": "app/page.js",
-  "/journey/assessment/page": "app/journey/assessment/page.js",
+  "/map/page": "app/map/page.js",
   "/journey/registration/page": "app/journey/registration/page.js",
-  "/journey/result/page": "app/journey/result/page.js",
-  "/journey/interview/page": "app/journey/interview/page.js"
+  "/journey/assessment/page": "app/journey/assessment/page.js",
+  "/journey/interview/page": "app/journey/interview/page.js",
+  "/journey/result/page": "app/journey/result/page.js"
 }
