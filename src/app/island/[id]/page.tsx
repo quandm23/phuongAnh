@@ -3,8 +3,9 @@ import Link from 'next/link';
 import { Navbar } from '@/components/ui/Navbar';
 import { Construction, ArrowLeft } from 'lucide-react';
 
-export default function IslandIncoming({ params }: { params: { id: string } }) {
-  const islandNumber = params.id.replace('island-', '');
+export default async function IslandIncoming({ params }: { params: Promise<{ id: string }> }) {
+  const resolvedParams = await params;
+  const islandNumber = resolvedParams.id.replace('island-', '');
   
   return (
     <div className="relative min-h-screen bg-slate-50 flex flex-col">

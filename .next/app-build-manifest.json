@@ -1,30 +1,101 @@
 {
   "pages": {
-    "/layout": [
-      "static/chunks/webpack.js",
-      "static/chunks/main-app.js",
-      "static/css/app/layout.css",
-      "static/chunks/app/layout.js"
-    ],
-    "/page": [
-      "static/chunks/webpack.js",
-      "static/chunks/main-app.js",
-      "static/chunks/app/page.js"
-    ],
-    "/map/page": [
-      "static/chunks/webpack.js",
-      "static/chunks/main-app.js",
-      "static/chunks/app/map/page.js"
+    "/_not-found/page": [
+      "static/chunks/webpack-af3c9ccfa9009d57.js",
+      "static/chunks/4bd1b696-c023c6e3521b1417.js",
+      "static/chunks/493-dbd4607ff9cca169.js",
+      "static/chunks/main-app-65e0f0a9e8899889.js",
+      "static/chunks/app/_not-found/page-10f54cb2530bd7d8.js"
     ],
     "/api/journey/progress/route": [
-      "static/chunks/webpack.js",
-      "static/chunks/main-app.js",
-      "static/chunks/app/api/journey/progress/route.js"
+      "static/chunks/webpack-af3c9ccfa9009d57.js",
+      "static/chunks/4bd1b696-c023c6e3521b1417.js",
+      "static/chunks/493-dbd4607ff9cca169.js",
+      "static/chunks/main-app-65e0f0a9e8899889.js",
+      "static/chunks/app/api/journey/progress/route-10911642151adf46.js"
+    ],
+    "/layout": [
+      "static/chunks/webpack-af3c9ccfa9009d57.js",
+      "static/chunks/4bd1b696-c023c6e3521b1417.js",
+      "static/chunks/493-dbd4607ff9cca169.js",
+      "static/chunks/main-app-65e0f0a9e8899889.js",
+      "static/css/9f17fdbc85b02682.css",
+      "static/chunks/app/layout-f920056f4680560e.js"
     ],
     "/island/[id]/page": [
-      "static/chunks/webpack.js",
-      "static/chunks/main-app.js",
-      "static/chunks/app/island/[id]/page.js"
+      "static/chunks/webpack-af3c9ccfa9009d57.js",
+      "static/chunks/4bd1b696-c023c6e3521b1417.js",
+      "static/chunks/493-dbd4607ff9cca169.js",
+      "static/chunks/main-app-65e0f0a9e8899889.js",
+      "static/chunks/619-ba102abea3e3d0e4.js",
+      "static/chunks/app/island/[id]/page-808380bfd35c7de5.js"
+    ],
+    "/map/page": [
+      "static/chunks/webpack-af3c9ccfa9009d57.js",
+      "static/chunks/4bd1b696-c023c6e3521b1417.js",
+      "static/chunks/493-dbd4607ff9cca169.js",
+      "static/chunks/main-app-65e0f0a9e8899889.js",
+      "static/chunks/137-7de2bd9f92eb354a.js",
+      "static/chunks/619-ba102abea3e3d0e4.js",
+      "static/chunks/404-94cff88fcc7bd9e0.js",
+      "static/chunks/796-f8a1dc9c41ff68a5.js",
+      "static/chunks/app/map/page-fed1b421f16b83ce.js"
+    ],
+    "/page": [
+      "static/chunks/webpack-af3c9ccfa9009d57.js",
+      "static/chunks/4bd1b696-c023c6e3521b1417.js",
+      "static/chunks/493-dbd4607ff9cca169.js",
+      "static/chunks/main-app-65e0f0a9e8899889.js",
+      "static/chunks/619-ba102abea3e3d0e4.js",
+      "static/chunks/404-94cff88fcc7bd9e0.js",
+      "static/chunks/app/page-8b2ae585787dabd9.js"
+    ],
+    "/journey/layout": [
+      "static/chunks/webpack-af3c9ccfa9009d57.js",
+      "static/chunks/4bd1b696-c023c6e3521b1417.js",
+      "static/chunks/493-dbd4607ff9cca169.js",
+      "static/chunks/main-app-65e0f0a9e8899889.js",
+      "static/chunks/619-ba102abea3e3d0e4.js",
+      "static/chunks/app/journey/layout-f2452dfef901e9c6.js"
+    ],
+    "/journey/interview/page": [
+      "static/chunks/webpack-af3c9ccfa9009d57.js",
+      "static/chunks/4bd1b696-c023c6e3521b1417.js",
+      "static/chunks/493-dbd4607ff9cca169.js",
+      "static/chunks/main-app-65e0f0a9e8899889.js",
+      "static/chunks/137-7de2bd9f92eb354a.js",
+      "static/chunks/570-d53afdb094f37783.js",
+      "static/chunks/app/journey/interview/page-657237713f503571.js"
+    ],
+    "/journey/result/page": [
+      "static/chunks/webpack-af3c9ccfa9009d57.js",
+      "static/chunks/4bd1b696-c023c6e3521b1417.js",
+      "static/chunks/493-dbd4607ff9cca169.js",
+      "static/chunks/main-app-65e0f0a9e8899889.js",
+      "static/chunks/137-7de2bd9f92eb354a.js",
+      "static/chunks/570-d53afdb094f37783.js",
+      "static/chunks/209-c788450a7c86d67a.js",
+      "static/chunks/app/journey/result/page-a48c76fcd1366e45.js"
+    ],
+    "/journey/assessment/page": [
+      "static/chunks/webpack-af3c9ccfa9009d57.js",
+      "static/chunks/4bd1b696-c023c6e3521b1417.js",
+      "static/chunks/493-dbd4607ff9cca169.js",
+      "static/chunks/main-app-65e0f0a9e8899889.js",
+      "static/chunks/137-7de2bd9f92eb354a.js",
+      "static/chunks/570-d53afdb094f37783.js",
+      "static/chunks/255-b7552c06e2443def.js",
+      "static/chunks/app/journey/assessment/page-b1dbe6cf1a6c7e26.js"
+    ],
+    "/journey/registration/page": [
+      "static/chunks/webpack-af3c9ccfa9009d57.js",
+      "static/chunks/4bd1b696-c023c6e3521b1417.js",
+      "static/chunks/493-dbd4607ff9cca169.js",
+      "static/chunks/main-app-65e0f0a9e8899889.js",
+      "static/chunks/137-7de2bd9f92eb354a.js",
+      "static/chunks/570-d53afdb094f37783.js",
+      "static/chunks/843-c0fa9b44e377eb3d.js",
+      "static/chunks/app/journey/registration/page-77ef7ffc0d271018.js"
     ]
   }
 }
