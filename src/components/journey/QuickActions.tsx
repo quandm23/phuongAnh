@@ -6,39 +6,39 @@ import { FileText, Cpu, Calendar, Award } from 'lucide-react';
 const actions = [
   {
     id: 'registration',
-    title: 'Hoàn thiện hồ sơ',
-    description: 'Cập nhật thông tin và bảng điểm mới nhất.',
+    title: 'Complete Profile',
+    description: 'Update your latest information and transcripts.',
     icon: FileText,
     color: 'text-primary',
     bg: 'bg-primary/10',
-    cta: 'Cập nhật',
+    cta: 'Update',
   },
   {
     id: 'assessment',
-    title: 'Làm bài AI',
-    description: 'Thử thách năng lực công nghệ với AI.',
+    title: 'AI Test',
+    description: 'Challenge your tech skills with AI.',
     icon: Cpu,
     color: 'text-secondary',
     bg: 'bg-secondary/10',
-    cta: 'Bắt đầu',
+    cta: 'Start',
   },
   {
     id: 'interview',
-    title: 'Đặt lịch phỏng vấn',
-    description: 'Chọn khung giờ phù hợp với bạn.',
+    title: 'Schedule Interview',
+    description: 'Choose a suitable time slot.',
     icon: Calendar,
     color: 'text-accent',
     bg: 'bg-accent/10',
-    cta: 'Đặt lịch',
+    cta: 'Schedule',
   },
   {
     id: 'result',
-    title: 'Xem kết quả',
-    description: 'Tra cứu điểm thi và học bổng đạt được.',
+    title: 'View Results',
+    description: 'Check your scores and scholarships.',
     icon: Award,
     color: 'text-warning',
     bg: 'bg-warning/10',
-    cta: 'Tra cứu',
+    cta: 'Check',
   },
 ];
 
@@ -47,8 +47,8 @@ export function QuickActions() {
     <section className="w-full space-y-6 relative z-10">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-bold text-slate-800">Thao tác nhanh</h2>
-          <p className="text-slate-500">Truy cập nhanh vào các vòng thi</p>
+          <h2 className="text-2xl font-bold text-slate-800">Quick Actions</h2>
+          <p className="text-slate-500">Quick access to stages</p>
         </div>
       </div>
       

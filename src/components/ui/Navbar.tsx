@@ -22,16 +22,16 @@ export function Navbar() {
           <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
             <Rocket className="w-5 h-5 text-primary" />
           </div>
-          <span className="font-bold text-lg hidden sm:block">Nhân Tài Kỷ Nguyên Số</span>
+          <span className="font-bold text-lg hidden sm:block">Digital Era Talent</span>
         </div>
 
         {/* Center: Navigation */}
         <nav className="hidden md:flex items-center gap-8 font-medium text-sm text-slate-600">
-          <a href="#" className="text-primary font-semibold">Hành Trình</a>
-          <a href="#" className="hover:text-primary transition-colors">Hồ Sơ</a>
-          <a href="#" className="hover:text-primary transition-colors">Thử Thách AI</a>
-          <a href="#" className="hover:text-primary transition-colors">Phỏng Vấn</a>
-          <a href="#" className="hover:text-primary transition-colors">Kết Quả</a>
+          <a href="#" className="text-primary font-semibold">Journey</a>
+          <a href="#" className="hover:text-primary transition-colors">Profile</a>
+          <a href="#" className="hover:text-primary transition-colors">AI Challenge</a>
+          <a href="#" className="hover:text-primary transition-colors">Interview</a>
+          <a href="#" className="hover:text-primary transition-colors">Results</a>
         </nav>
 
         {/* Right: Actions */}
@@ -43,7 +43,7 @@ export function Navbar() {
             <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Felix" alt="Avatar" className="w-full h-full object-cover" />
           </div>
           <button className="hidden md:block px-5 py-2 bg-primary text-white text-sm font-semibold rounded-full shadow-md shadow-primary/20 hover:bg-primary/90 transition-all">
-            Tiếp tục hành trình
+            Continue Journey
           </button>
           
           {/* Mobile Menu Toggle */}

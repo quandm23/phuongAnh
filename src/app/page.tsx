@@ -21,8 +21,8 @@ export default function Home() {
   if (error || !program) {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen bg-slate-50 space-y-4">
-        <div className="text-danger text-lg font-semibold">Đã xảy ra lỗi khi tải dữ liệu!</div>
-        <button className="px-4 py-2 bg-slate-200 rounded-lg hover:bg-slate-300 transition">Thử lại</button>
+        <div className="text-danger text-lg font-semibold">An error occurred while loading data!</div>
+        <button className="px-4 py-2 bg-slate-200 rounded-lg hover:bg-slate-300 transition">Try again</button>
       </div>
     );
   }
@@ -37,10 +37,10 @@ export default function Home() {
         <div className="space-y-4">
           <div className="text-center space-y-2">
             <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-800">
-              Bản đồ Khám phá
+              Discovery Map
             </h2>
             <p className="text-slate-500">
-              Hành trình trở thành Nhân Tài Kỷ Nguyên Số của bạn bắt đầu từ đây
+              Your journey to become a Digital Era Talent starts here
             </p>
           </div>
           <AdventureMap program={program} />
@@ -52,7 +52,7 @@ export default function Home() {
       
       {/* Simple Footer Placeholder */}
       <footer className="w-full py-8 text-center text-slate-400 text-sm border-t border-slate-200">
-        &copy; 2026 Nhân Tài Kỷ Nguyên Số. Bản quyền thuộc về FPT.
+        &copy; 2026 Digital Era Talent. Copyright by FPT.
       </footer>
     </div>
   );

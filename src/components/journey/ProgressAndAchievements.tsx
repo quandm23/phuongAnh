@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 import { CheckCircle, Trophy, Star, Target } from 'lucide-react';
 
 const badges = [
-  { id: 1, name: 'Hồ sơ hoàn chỉnh', icon: CheckCircle, unlocked: true, color: 'text-success', bg: 'bg-success/10' },
+  { id: 1, name: 'Complete Profile', icon: CheckCircle, unlocked: true, color: 'text-success', bg: 'bg-success/10' },
   { id: 2, name: 'AI Master', icon: Trophy, unlocked: false, color: 'text-slate-400', bg: 'bg-slate-100' },
   { id: 3, name: 'Interview Ready', icon: Star, unlocked: false, color: 'text-slate-400', bg: 'bg-slate-100' },
   { id: 4, name: 'Scholarship Candidate', icon: Target, unlocked: false, color: 'text-slate-400', bg: 'bg-slate-100' },
@@ -26,16 +26,16 @@ export function ProgressAndAchievements() {
             </div>
           </div>
           <div className="text-center">
-            <h3 className="font-bold text-slate-800">Tiến độ hành trình</h3>
-            <p className="text-sm text-slate-500">Đã hoàn thành 3/6 trạm</p>
+            <h3 className="font-bold text-slate-800">Journey Progress</h3>
+            <p className="text-sm text-slate-500">Completed 3/6 stages</p>
           </div>
         </motion.div>
 
         {/* Achievement Badges (Duolingo Style) */}
         <motion.div whileHover={{ y: -5 }} className="lg:col-span-3 bg-white/70 backdrop-blur-xl border border-white/40 shadow-xl rounded-3xl p-6">
           <div className="flex items-center justify-between mb-6">
-            <h3 className="text-xl font-bold text-slate-800">Bộ sưu tập huy hiệu</h3>
-            <span className="text-sm font-semibold text-primary bg-primary/10 px-3 py-1 rounded-full">1 / 4 Mở khóa</span>
+            <h3 className="text-xl font-bold text-slate-800">Badge Collection</h3>
+            <span className="text-sm font-semibold text-primary bg-primary/10 px-3 py-1 rounded-full">1 / 4 Unlocked</span>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             {badges.map((badge) => (
