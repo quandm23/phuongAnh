@@ -48,7 +48,7 @@ export function AdventureMap() {
         <div className="relative w-full rounded-lg">
           {/* Bản đồ nền */}
           <img 
-            src="/images/image.png" 
+            src="/images/imageBg.jpg" 
             alt="Tinh Hoa Map" 
             className="w-full h-auto block rounded-lg shadow-inner"
           />
@@ -79,9 +79,9 @@ export function AdventureMap() {
               {/* Numbered Hotspot Button */}
               <div className="relative">
                 {islandNames[island.id] && (
-                  <div className="absolute inset-0 rounded-full border-2 border-primary animate-ping opacity-40"></div>
+                  <div className="absolute inset-0 rounded-full border-2 border-primary animate-ping opacity-0"></div>
                 )}
-                <div className={`w-10 h-10 md:w-12 md:h-12 rounded-full flex items-center justify-center font-bold shadow-lg transition-transform hover:scale-110 relative z-10 ${islandNames[island.id] ? 'bg-primary text-white border-2 border-white' : 'bg-white text-slate-700 border-2 border-slate-200'}`}>
+                <div className={`w-24 h-24 md:w-32 md:h-32 rounded-full flex items-center justify-center relative z-10 opacity-0`}>
                   0{idx + 1}
                 </div>
               </div>
@@ -98,7 +98,7 @@ export function AdventureMap() {
               className={`w-10 h-10 md:w-14 md:h-14 rounded-xl border-2 overflow-hidden cursor-pointer transition-all hover:scale-110 shadow-sm ${islandNames[island.id] ? 'border-primary ring-2 ring-primary/20' : 'border-slate-200 opacity-60 grayscale hover:grayscale-0'}`}
               onClick={() => handleIconClick(island.id)}
             >
-              <img src="/images/image.png" className="w-full h-full object-cover" />
+              <img src="/images/imageBg.jpg" className="w-full h-full object-cover" />
             </div>
             {idx < ISLANDS.length - 1 && (
               <div className="flex gap-1">

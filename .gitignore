@@ -36,3 +36,20 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# backup files
+*.old
+*.bak
+*.orig
+*~
+
+# IDEs and Editors
+.idea/
+.vscode/
+*.swp
+*.swo
+*.suo
+
+# OS metadata
+Thumbs.db
+desktop.ini

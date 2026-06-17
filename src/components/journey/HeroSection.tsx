@@ -134,10 +134,10 @@ export function HeroSection() {
               
               {/* Floating micro elements - Island thumbnails */}
               <motion.div animate={{ rotate: 5, y: [-10, 10, -10] }} transition={{ duration: 5, repeat: Infinity, ease: "easeInOut", delay: 1 }} className="absolute -top-6 -right-6 w-16 h-16 bg-white rounded-xl shadow-lg border border-slate-100 overflow-hidden p-1">
-                <img src="/images/image.png" className="w-full h-full object-cover rounded-lg opacity-80" />
+                <img src="/images/imageBg.jpg" className="w-full h-full object-cover rounded-lg opacity-80" />
               </motion.div>
               <motion.div animate={{ rotate: -10, y: [10, -10, 10] }} transition={{ duration: 7, repeat: Infinity, ease: "easeInOut" }} className="absolute -bottom-8 -left-8 w-20 h-20 bg-white rounded-xl shadow-lg border border-slate-100 overflow-hidden p-1">
-                <img src="/images/image.png" className="w-full h-full object-cover rounded-lg opacity-80 object-left-bottom" />
+                <img src="/images/imageBg.jpg" className="w-full h-full object-cover rounded-lg opacity-80 object-left-bottom" />
               </motion.div>
             </motion.div>
           </motion.div>
