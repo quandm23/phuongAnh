@@ -1,19 +1,40 @@
-import React from 'react';
-import { Navbar } from '@/components/ui/Navbar';
-import { HeroSection } from '@/components/journey/HeroSection';
+"use client";
 
-export default function Home() {
+import { useRouter } from "next/navigation";
+import { motion } from "motion/react";
+import { LandingSection } from "@/features/home/components/LandingSection";
+import { useEvents } from "@/features/events/hooks/useEventQueries";
+import { toLegacyEvent } from "@/services/adapters/legacyAdapters";
+
+export default function HomePage() {
+  const router = useRouter();
+  const eventsQuery = useEvents({ size: 6, sort: "startAt", direction: "ASC" });
+  const events = eventsQuery.data?.content.map(toLegacyEvent) ?? [];
+
+  const featuredEvent =
+    events.find((event) => event.status === "registering") || events[0];
+
+  const handleNavigate = (view: string) => {
+    if (view === "landing") {
+      router.push("/");
+    } else if (view === "auth") {
+      router.push("/auth/login");
+    } else {
+      router.push(`/${view}`);
+    }
+  };
+
   return (
-    <div className="relative min-h-screen bg-[#F8FAFC]">
-      <Navbar />
-      
-      <HeroSection />
-      
-      {/* Simple Footer Placeholder */}
-      <footer className="w-full py-8 text-center text-slate-400 text-sm border-t border-slate-200 mt-auto">
-        &copy; 2026 Digital Era Talent. Copyright by FPT.
-      </footer>
-    </div>
+    <motion.div
+      initial={{ opacity: 0, y: 15 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.3 }}
+    >
+      <LandingSection
+        onNavigate={handleNavigate}
+        featuredEvent={featuredEvent}
+        testimonials={[]}
+      />
+    </motion.div>
   );
 }
-

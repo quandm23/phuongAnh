@@ -1,12 +1,27 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
+import { siteConfig } from "@/config/site";
+import { RootLayoutShell } from "@/layouts/RootLayoutShell";
+import { AppProviders } from "@/providers/AppProviders";
 import "./globals.css";
 
-const inter = Inter({ subsets: ["latin"] });
+const plusJakartaSans = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  variable: "--font-sans",
+  weight: ["300", "400", "500", "600", "700", "800"],
+  display: "swap",
+});
+
+const jetBrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  variable: "--font-mono",
+  weight: ["400", "500"],
+  display: "swap",
+});
 
 export const metadata: Metadata = {
-  title: "Tài năng Kỷ nguyên số - Journey Map",
-  description: "Bản đồ hành trình Tài năng Kỷ nguyên số",
+  title: siteConfig.name,
+  description: siteConfig.description,
 };
 
 export default function RootLayout({
@@ -15,8 +30,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="vi">
-      <body className={inter.className}>{children}</body>
+    <html lang={siteConfig.locale} suppressHydrationWarning>
+      <body
+        className={`${plusJakartaSans.variable} ${jetBrainsMono.variable} font-sans`}
+      >
+        <AppProviders>
+          <RootLayoutShell>{children}</RootLayoutShell>
+        </AppProviders>
+      </body>
     </html>
   );
 }
