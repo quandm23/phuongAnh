@@ -1,6 +1,7 @@
 "use client";
 
 import type { CSSProperties } from "react";
+import { motion, useReducedMotion } from "motion/react";
 import {
   Compass,
   Crown,
@@ -51,20 +52,26 @@ export function IslandComponent({
   onSelect,
 }: IslandComponentProps) {
   const Icon = getIslandIcon(island.iconKey);
+  const shouldReduceMotion = useReducedMotion();
   const accentStyle = buildIslandSurface(
     island.primaryColorHex,
     island.secondaryColorHex,
   );
 
   return (
-    <button
+    <motion.button
       type="button"
+      aria-pressed={isActive}
+      aria-label={`Chọn ${island.name}`}
       onClick={() => onSelect?.(island)}
+      whileHover={shouldReduceMotion ? undefined : { y: -8, scale: 1.015 }}
+      whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
+      transition={{ type: "spring", stiffness: 260, damping: 22 }}
       className={`group w-full overflow-hidden rounded-[28px] border bg-white text-left shadow-sm transition-all duration-300 ${
         isActive
-          ? "border-transparent shadow-xl ring-2 ring-[#014D2D]/12"
+          ? "border-[#014D2D]/30 shadow-xl ring-4 ring-[#014D2D]/15"
           : "border-gray-100 hover:-translate-y-1 hover:border-transparent hover:shadow-lg"
-      }`}
+      } focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-300/70`}
     >
       <div className="relative p-5 text-white" style={accentStyle}>
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,_rgba(255,255,255,0.28),transparent_42%)]" />
@@ -79,6 +86,11 @@ export function IslandComponent({
         </div>
 
         <div className="relative mt-8 space-y-2">
+          {isActive && (
+            <span className="inline-flex rounded-full bg-white/20 px-3 py-1 text-[11px] font-black uppercase tracking-[0.18em] backdrop-blur-sm">
+              Đang chọn
+            </span>
+          )}
           <h3 className="text-2xl font-extrabold tracking-tight">
             {island.name}
           </h3>
@@ -89,18 +101,18 @@ export function IslandComponent({
       <div className="space-y-5 p-5">
         <div className="space-y-2">
           <p className="text-xs font-bold uppercase tracking-[0.24em] text-gray-400">
-            Island Story
+            Câu chuyện đảo
           </p>
           <p className="line-clamp-3 text-sm leading-relaxed text-gray-600">
             {island.description ||
-              "A thematic island inside the Tinh Hoa map experience, designed to group scholars around a shared narrative."}
+              "Một hòn đảo chủ đề trong Tinh Hoa Map, nơi học giả gặp nhau qua cùng tần số và nguồn năng lượng."}
           </p>
         </div>
 
         <div className="grid grid-cols-2 gap-3">
           <div className="rounded-2xl border border-gray-100 bg-[#FAF9F6] p-4">
             <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">
-              Scholars
+              Học giả
             </p>
             <p className="mt-2 text-2xl font-extrabold tracking-tight text-gray-900">
               {scholarCount}
@@ -108,7 +120,7 @@ export function IslandComponent({
           </div>
           <div className="rounded-2xl border border-gray-100 bg-[#FAF9F6] p-4">
             <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">
-              Pins
+              Ghim
             </p>
             <p className="mt-2 text-2xl font-extrabold tracking-tight text-gray-900">
               {pinCount}
@@ -125,10 +137,10 @@ export function IslandComponent({
           </div>
           <div className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700">
             <Users className="h-3.5 w-3.5" />
-            Community zone
+            Vùng cộng đồng
           </div>
         </div>
       </div>
-    </button>
+    </motion.button>
   );
 }

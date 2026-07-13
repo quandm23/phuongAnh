@@ -23,7 +23,7 @@ export default function GlobalError({
           Không thể tải dữ liệu lúc này
         </h1>
         <p className="mt-3 text-sm leading-relaxed text-gray-500">
-          Vui lòng thử lại. Nếu lỗi tiếp tục xảy ra, kiểm tra kết nối backend và phiên đăng nhập.
+          Vui lòng thử lại. Nếu lỗi tiếp tục xảy ra, kiểm tra kết nối hệ thống và phiên đăng nhập.
         </p>
         <button
           type="button"

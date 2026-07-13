@@ -18,6 +18,30 @@ export interface AdminPinListParams extends AdminListParams {
   moderationStatus?: "PENDING" | "APPROVED" | "REJECTED" | "ALL";
 }
 
+export interface AdminCycleRequest {
+  code: string;
+  name: string;
+  slug: string;
+  startYear: number;
+  endYear: number;
+  status: string;
+  displayOrder: number;
+}
+
+export interface AdminIslandRequest {
+  code: string;
+  name: string;
+  slug: string;
+  theme: string;
+  description?: string | null;
+  iconKey: string;
+  primaryColorHex: string;
+  secondaryColorHex: string;
+  centroidLatitude: number | string;
+  centroidLongitude: number | string;
+  displayOrder: number;
+}
+
 function buildQuery(params: Record<string, string | number | undefined | null>) {
   const searchParams = new URLSearchParams({
     page: String(params.page ?? 0),
@@ -64,6 +88,14 @@ export function listAdminCycles(params: AdminListParams = {}) {
   });
 }
 
+export function updateAdminCycle(cycleId: string, payload: AdminCycleRequest) {
+  return apiRequest<MapCycle>({
+    url: `/api/v1/admin/cycles/${cycleId}`,
+    method: "PUT",
+    data: payload,
+  });
+}
+
 export function listAdminIslands(params: AdminListParams = {}) {
   return apiRequest<PageResult<MapIsland>>({
     url: `/api/v1/admin/islands?${buildQuery({ ...params })}`,
@@ -71,9 +103,33 @@ export function listAdminIslands(params: AdminListParams = {}) {
   });
 }
 
+export function updateAdminIsland(islandId: string, payload: AdminIslandRequest) {
+  return apiRequest<MapIsland>({
+    url: `/api/v1/admin/islands/${islandId}`,
+    method: "PUT",
+    data: payload,
+  });
+}
+
 export function listAdminPins(params: AdminPinListParams = {}) {
   return apiRequest<PageResult<MapPin & { moderationStatus?: string; rejectionReason?: string | null }>>({
     url: `/api/v1/admin/pins?${buildQuery({ ...params })}`,
     method: "GET",
+  });
+}
+
+export function approveAdminPin(pinId: string, reason?: string) {
+  return apiRequest<MapPin & { moderationStatus?: string; rejectionReason?: string | null }>({
+    url: `/api/v1/admin/pins/${pinId}/approve`,
+    method: "PATCH",
+    data: reason ? { reason } : undefined,
+  });
+}
+
+export function rejectAdminPin(pinId: string, reason = "Từ chối từ trang quản trị") {
+  return apiRequest<MapPin & { moderationStatus?: string; rejectionReason?: string | null }>({
+    url: `/api/v1/admin/pins/${pinId}/reject`,
+    method: "PATCH",
+    data: { reason },
   });
 }

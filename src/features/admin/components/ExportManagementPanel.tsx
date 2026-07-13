@@ -26,6 +26,14 @@ function isPublished(pin: MapPin & { moderationStatus?: string }) {
   return pin.moderationStatus === "APPROVED";
 }
 
+function getExportStatusLabel(pin: MapPin & { moderationStatus?: string }) {
+  if (isPublished(pin)) {
+    return "Đã duyệt";
+  }
+
+  return pin.moderationStatus === "REJECTED" ? "Bị từ chối" : "Bị chặn";
+}
+
 export function ExportManagementPanel({ scholars, pins = [] }: ExportManagementPanelProps) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<ExportFilter>("PUBLISHED");
@@ -70,7 +78,7 @@ export function ExportManagementPanel({ scholars, pins = [] }: ExportManagementP
 
   const handleYearbookExport = async (format: "PDF" | "FLIPBOOK") => {
     if (!yearbookCycleId) {
-      toast.error("Chưa có khóa để export Bản Sách Nhớ.");
+      toast.error("Chưa có khóa để xuất Bản Sách Nhớ.");
       return;
     }
 
@@ -86,7 +94,7 @@ export function ExportManagementPanel({ scholars, pins = [] }: ExportManagementP
       });
       toast.success(`Đã tạo Bản Sách Nhớ ${format}.`);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Không thể export Bản Sách Nhớ.");
+      toast.error(error instanceof Error ? error.message : "Không thể xuất Bản Sách Nhớ.");
     }
   };
 
@@ -97,21 +105,21 @@ export function ExportManagementPanel({ scholars, pins = [] }: ExportManagementP
           <div className="space-y-5">
             <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white/90 px-3 py-1 text-[11px] font-black uppercase tracking-[0.24em] text-emerald-700 shadow-sm">
               <Sparkles className="h-3.5 w-3.5" />
-              Không gian export chính thức
+              Không gian xuất bản chính thức
             </span>
             <div>
               <h3 className="text-2xl font-black tracking-tight text-slate-950 md:text-3xl">
-                Xuất pin đã xuất bản thành PNG, PDF, QR và public share link
+                Xuất pin đã duyệt thành PNG, PDF, QR và liên kết chia sẻ công khai
               </h3>
               <p className="mt-3 max-w-3xl text-sm leading-relaxed text-slate-600 md:text-base">
-                Tất cả artifact được render bởi backend. Hệ thống chỉ export ghim đã được duyệt và không chứa nội dung ẩn, giúp đội vận hành chia sẻ an toàn hơn sau sự kiện.
+                Tất cả tệp xuất được render bởi hệ thống. Chỉ ghim đã duyệt và không chứa nội dung ẩn mới được xuất, giúp đội vận hành chia sẻ an toàn hơn sau sự kiện.
               </p>
             </div>
 
             <div className="grid gap-3 sm:grid-cols-3">
-              <MetricCard label="Pin có thể export" value={publishedCount} tone="primary" />
-              <MetricCard label="Bị chặn bởi rule" value={blockedCount} tone="warning" />
-              <MetricCard label="Hồ sơ admin đang tải" value={scholars.length} tone="neutral" />
+              <MetricCard label="Ghim có thể xuất" value={publishedCount} tone="primary" />
+              <MetricCard label="Bị chặn bởi quy tắc" value={blockedCount} tone="warning" />
+              <MetricCard label="Hồ sơ đang tải" value={scholars.length} tone="neutral" />
             </div>
 
             <div className="flex flex-wrap gap-3">
@@ -122,7 +130,7 @@ export function ExportManagementPanel({ scholars, pins = [] }: ExportManagementP
                 className="rounded-2xl"
               >
                 <FileText className="mr-2 h-4 w-4" />
-                Export Bản Sách Nhớ PDF
+                Xuất Bản Sách Nhớ PDF
               </Button>
               <Button
                 type="button"
@@ -132,19 +140,19 @@ export function ExportManagementPanel({ scholars, pins = [] }: ExportManagementP
                 className="rounded-2xl"
               >
                 <FileText className="mr-2 h-4 w-4" />
-                Export Flipbook
+                Xuất Flipbook
               </Button>
             </div>
           </div>
 
           <div className="rounded-[28px] border border-white/90 bg-white/85 p-5 shadow-sm">
-            <p className="text-xs font-black uppercase tracking-[0.24em] text-slate-400">Pipeline</p>
+            <p className="text-xs font-black uppercase tracking-[0.24em] text-slate-400">Quy trình</p>
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               {[
                 { icon: FileImage, label: "PNG", helper: "Ảnh 2400x1350" },
                 { icon: FileText, label: "PDF", helper: "Trang A4" },
-                { icon: QrCode, label: "QR", helper: "ZXing QR thật" },
-                { icon: Share2, label: "Share", helper: "Signed public URL" },
+                { icon: QrCode, label: "QR", helper: "Mã QR thật" },
+                { icon: Share2, label: "Chia sẻ", helper: "URL công khai có chữ ký" },
               ].map((item) => {
                 const Icon = item.icon;
                 return (
@@ -166,7 +174,7 @@ export function ExportManagementPanel({ scholars, pins = [] }: ExportManagementP
             <div className="flex items-center justify-between gap-3">
               <div>
                 <p className="text-xs font-black uppercase tracking-[0.24em] text-slate-400">Nguồn pin</p>
-                <h4 className="mt-2 text-xl font-black text-slate-950">Chọn pin để export</h4>
+                <h4 className="mt-2 text-xl font-black text-slate-950">Chọn pin để xuất</h4>
               </div>
               <ShieldCheck className="h-6 w-6 text-emerald-700" />
             </div>
@@ -186,9 +194,9 @@ export function ExportManagementPanel({ scholars, pins = [] }: ExportManagementP
               onChange={(event) => setFilter(event.target.value as ExportFilter)}
               className="mt-3 w-full rounded-2xl border border-slate-200 bg-[#FAF9F6] px-4 py-3 text-sm outline-none transition focus:border-emerald-300 focus:bg-white focus:ring-4 focus:ring-emerald-100"
             >
-              <option value="PUBLISHED">Chỉ pin đã xuất bản</option>
+              <option value="PUBLISHED">Chỉ pin đã duyệt</option>
               <option value="ALL">Tất cả pin</option>
-              <option value="BLOCKED">Pin chưa đủ điều kiện</option>
+              <option value="BLOCKED">Ghim chưa đủ điều kiện</option>
             </select>
 
             <div className="mt-5 max-h-[620px] space-y-3 overflow-y-auto pr-1">
@@ -229,7 +237,7 @@ export function ExportManagementPanel({ scholars, pins = [] }: ExportManagementP
                               : "border-amber-200 bg-amber-50 text-amber-700"
                           }`}
                         >
-                          {published ? "Published" : pin.moderationStatus ?? "Blocked"}
+                          {getExportStatusLabel(pin)}
                         </span>
                       </div>
                     </button>
@@ -262,7 +270,7 @@ export function ExportManagementPanel({ scholars, pins = [] }: ExportManagementP
                     />
                     <div>
                       <p className="text-xs font-black uppercase tracking-[0.22em] text-emerald-700">
-                        Preview
+                        Bản xem trước
                       </p>
                       <h4 className="mt-2 text-3xl font-black tracking-tight text-slate-950">
                         {selectedPin.scholarDisplayName || selectedPin.scholarName}
@@ -279,7 +287,7 @@ export function ExportManagementPanel({ scholars, pins = [] }: ExportManagementP
                     className="h-12 rounded-2xl px-6"
                   >
                     <Download className="mr-2 h-4 w-4" />
-                    Mở Export Dialog
+                    Mở hộp xuất
                   </Button>
                 </div>
 
@@ -291,16 +299,16 @@ export function ExportManagementPanel({ scholars, pins = [] }: ExportManagementP
 
                 {!isPublished(selectedPin) && (
                   <div className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm font-semibold text-amber-800">
-                    Pin này sẽ bị backend chặn export cho đến khi được duyệt published.
+                    Ghim này sẽ bị hệ thống chặn xuất cho đến khi được duyệt.
                   </div>
                 )}
               </div>
             </motion.div>
           ) : (
             <div className="rounded-[32px] border border-dashed border-slate-200 bg-white p-12 text-center shadow-sm">
-              <p className="text-xl font-black text-slate-950">Chưa có pin để export</p>
+              <p className="text-xl font-black text-slate-950">Chưa có pin để xuất</p>
               <p className="mt-3 text-sm text-slate-500">
-                Khi pin được duyệt, chúng sẽ xuất hiện tại đây để tạo PNG, PDF, QR và share link.
+                Khi pin được duyệt, chúng sẽ xuất hiện tại đây để tạo PNG, PDF, QR và liên kết chia sẻ.
               </p>
             </div>
           )}

@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import type { MapCycle } from "@/types/app";
 
-type CycleLifecycleStatus = "DRAFT" | "UPCOMING" | "ACTIVE" | "COMPLETED" | "ARCHIVED";
+type CycleLifecycleStatus = "DRAFT" | "ACTIVE" | "CLOSED" | "ARCHIVED";
 type CycleFilterStatus = "ALL" | CycleLifecycleStatus;
 
 type ManagedCycle = MapCycle & {
@@ -27,6 +27,8 @@ type ManagedCycle = MapCycle & {
 
 interface CycleManagementPanelProps {
   cycles?: MapCycle[];
+  onAdvanceCycle?: (cycle: MapCycle, nextStatus: CycleLifecycleStatus) => void;
+  actionPending?: boolean;
 }
 
 function normalizeStatus(status: string): CycleLifecycleStatus {
@@ -34,9 +36,8 @@ function normalizeStatus(status: string): CycleLifecycleStatus {
 
   if (
     normalized === "DRAFT" ||
-    normalized === "UPCOMING" ||
     normalized === "ACTIVE" ||
-    normalized === "COMPLETED" ||
+    normalized === "CLOSED" ||
     normalized === "ARCHIVED"
   ) {
     return normalized;
@@ -57,17 +58,15 @@ function buildManagedCycles(cycles?: MapCycle[]) {
       status,
       summary:
         status === "ACTIVE"
-          ? "This cycle is currently driving the main scholar journey and should remain operationally visible."
-          : status === "UPCOMING"
-            ? "This cycle is in preparation and can be staged before public release."
-            : status === "COMPLETED"
-              ? "This cycle is preserved as a community archive and reputation layer."
+          ? "Khóa này đang vận hành hành trình chính của học giả và cần được hiển thị trong hệ thống."
+          : status === "CLOSED"
+              ? "Khóa này đã đóng hoạt động mới nhưng vẫn được lưu như một lớp ký ức và uy tín cộng đồng."
               : status === "ARCHIVED"
-                ? "This cycle is archived and hidden from active operational focus."
-                : "This cycle is still being drafted before launch.",
-      visibility: status === "ACTIVE" || status === "COMPLETED" ? "PUBLIC" : "PRIVATE",
-      registrationOpen: status === "ACTIVE" || status === "UPCOMING",
-      mapReady: status === "ACTIVE" || status === "COMPLETED",
+                ? "Khóa này đã lưu trữ và không còn nằm trong luồng vận hành chính."
+                : "Khóa này đang được chuẩn bị trước khi ra mắt.",
+      visibility: status === "ACTIVE" || status === "CLOSED" ? "PUBLIC" : "PRIVATE",
+      registrationOpen: status === "ACTIVE",
+      mapReady: status === "ACTIVE" || status === "CLOSED",
       displayOrder: cycle.displayOrder || index + 1,
     } satisfies ManagedCycle;
   });
@@ -77,9 +76,7 @@ function getStatusTone(status: string) {
   switch (normalizeStatus(status)) {
     case "ACTIVE":
       return "border-emerald-200 bg-emerald-50 text-emerald-800";
-    case "UPCOMING":
-      return "border-sky-200 bg-sky-50 text-sky-800";
-    case "COMPLETED":
+    case "CLOSED":
       return "border-amber-200 bg-amber-50 text-amber-800";
     case "ARCHIVED":
       return "border-slate-200 bg-slate-100 text-slate-700";
@@ -91,17 +88,49 @@ function getStatusTone(status: string) {
 function getActionLabel(status: CycleLifecycleStatus) {
   switch (status) {
     case "DRAFT":
-      return "Move to upcoming";
-    case "UPCOMING":
-      return "Activate cycle";
+      return "Kích hoạt khóa";
     case "ACTIVE":
-      return "Mark completed";
-    case "COMPLETED":
-      return "Archive cycle";
+      return "Đóng khóa";
+    case "CLOSED":
+      return "Lưu trữ khóa";
     case "ARCHIVED":
-      return "Restore draft";
+      return "Khôi phục bản nháp";
     default:
-      return "Advance cycle";
+      return "Chuyển trạng thái";
+  }
+}
+
+function getCycleStatusLabel(status: CycleLifecycleStatus) {
+  switch (status) {
+    case "DRAFT":
+      return "Bản nháp";
+    case "ACTIVE":
+      return "Đang hoạt động";
+    case "CLOSED":
+      return "Đã đóng";
+    case "ARCHIVED":
+      return "Đã lưu trữ";
+    default:
+      return status;
+  }
+}
+
+function getVisibilityLabel(visibility: ManagedCycle["visibility"]) {
+  return visibility === "PUBLIC" ? "Công khai" : "Riêng tư";
+}
+
+function getLifecycleDescription(step: CycleLifecycleStatus) {
+  switch (step) {
+    case "DRAFT":
+      return "Thiết lập ban đầu trước khi hiển thị cho học giả.";
+    case "ACTIVE":
+      return "Đang vận hành cho trải nghiệm học giả và ghim bản đồ.";
+    case "CLOSED":
+      return "Đã đóng hoạt động mới nhưng vẫn có giá trị lưu trữ và hiển thị.";
+    case "ARCHIVED":
+      return "Được giữ lại cho lịch sử cộng đồng và quản trị ít nhiễu.";
+    default:
+      return "";
   }
 }
 
@@ -109,22 +138,35 @@ function getStageIndex(status: CycleLifecycleStatus) {
   switch (status) {
     case "DRAFT":
       return 0;
-    case "UPCOMING":
-      return 1;
     case "ACTIVE":
+      return 1;
+    case "CLOSED":
       return 2;
-    case "COMPLETED":
-      return 3;
     case "ARCHIVED":
-      return 4;
+      return 3;
     default:
       return 0;
   }
 }
 
-const lifecycleSteps: CycleLifecycleStatus[] = ["DRAFT", "UPCOMING", "ACTIVE", "COMPLETED", "ARCHIVED"];
+const lifecycleSteps: CycleLifecycleStatus[] = ["DRAFT", "ACTIVE", "CLOSED", "ARCHIVED"];
 
-export function CycleManagementPanel({ cycles }: CycleManagementPanelProps) {
+function getNextStatus(status: CycleLifecycleStatus): CycleLifecycleStatus {
+  switch (status) {
+    case "DRAFT":
+      return "ACTIVE";
+    case "ACTIVE":
+      return "CLOSED";
+    case "CLOSED":
+      return "ARCHIVED";
+    case "ARCHIVED":
+      return "DRAFT";
+    default:
+      return "DRAFT";
+  }
+}
+
+export function CycleManagementPanel({ cycles, onAdvanceCycle, actionPending }: CycleManagementPanelProps) {
   const managedCycles = useMemo(() => buildManagedCycles(cycles), [cycles]);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<CycleFilterStatus>("ALL");
@@ -152,11 +194,15 @@ export function CycleManagementPanel({ cycles }: CycleManagementPanelProps) {
   }, [filteredCycles, selectedCycleId]);
 
   const activeCycleCount = managedCycles.filter((cycle) => normalizeStatus(cycle.status) === "ACTIVE").length;
-  const upcomingCycleCount = managedCycles.filter((cycle) => normalizeStatus(cycle.status) === "UPCOMING").length;
+  const upcomingCycleCount = managedCycles.filter((cycle) => normalizeStatus(cycle.status) === "DRAFT").length;
   const publicCycleCount = managedCycles.filter((cycle) => cycle.visibility === "PUBLIC").length;
 
-  const handleBackendOnlyAction = () => {
-    window.alert("Vui lòng dùng API cập nhật khóa để thay đổi trạng thái thật trên backend.");
+  const handleAdvanceCycle = () => {
+    if (!selectedCycle || actionPending) {
+      return;
+    }
+    const status = normalizeStatus(selectedCycle.status);
+    onAdvanceCycle?.(selectedCycle, getNextStatus(status));
   };
 
   return (
@@ -164,35 +210,35 @@ export function CycleManagementPanel({ cycles }: CycleManagementPanelProps) {
       <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.24em] text-gray-400">
-            Cycle management
+            Quản lý khóa
           </p>
           <h3 className="mt-2 text-2xl font-bold tracking-tight text-gray-900">
-            Manage scholar journey cycles
+            Quản lý các khóa hành trình học giả
           </h3>
           <p className="mt-2 max-w-3xl text-sm leading-relaxed text-gray-500">
-            Control which cycle is active, which one is preparing next, and how cycle readiness affects map operations from backend data.
+            Điều phối khóa đang hoạt động, khóa đang chuẩn bị và mức sẵn sàng của từng khóa trên bản đồ.
           </p>
         </div>
         <div className="rounded-full border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-600">
-          {filteredCycles.length} visible of {managedCycles.length}
+          {filteredCycles.length} / {managedCycles.length} đang hiển thị
         </div>
       </div>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
         <div className="rounded-[24px] border border-gray-100 bg-[#FAF9F6] p-4">
-          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">Total cycles</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">Tổng khóa</p>
           <p className="mt-3 text-3xl font-extrabold tracking-tight text-gray-900">{managedCycles.length}</p>
         </div>
         <div className="rounded-[24px] border border-gray-100 bg-[#FAF9F6] p-4">
-          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">Active cycles</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">Đang hoạt động</p>
           <p className="mt-3 text-3xl font-extrabold tracking-tight text-gray-900">{activeCycleCount}</p>
         </div>
         <div className="rounded-[24px] border border-gray-100 bg-[#FAF9F6] p-4">
-          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">Upcoming cycles</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">Bản nháp</p>
           <p className="mt-3 text-3xl font-extrabold tracking-tight text-gray-900">{upcomingCycleCount}</p>
         </div>
         <div className="rounded-[24px] border border-gray-100 bg-[#FAF9F6] p-4">
-          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">Public visibility</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">Hiển thị công khai</p>
           <p className="mt-3 text-3xl font-extrabold tracking-tight text-gray-900">{publicCycleCount}</p>
         </div>
       </div>
@@ -203,8 +249,8 @@ export function CycleManagementPanel({ cycles }: CycleManagementPanelProps) {
             <div className="flex items-start gap-3">
               <SlidersHorizontal className="mt-0.5 h-5 w-5 text-emerald-700" />
               <div>
-                <p className="text-xs font-bold uppercase tracking-[0.24em] text-gray-400">Cycle filters</p>
-                <h4 className="mt-2 text-lg font-bold tracking-tight text-gray-900">Refine the management queue</h4>
+                <p className="text-xs font-bold uppercase tracking-[0.24em] text-gray-400">Bộ lọc khóa</p>
+                <h4 className="mt-2 text-lg font-bold tracking-tight text-gray-900">Tinh chỉnh hàng đợi quản lý</h4>
               </div>
             </div>
 
@@ -217,22 +263,22 @@ export function CycleManagementPanel({ cycles }: CycleManagementPanelProps) {
                     type="text"
                     value={searchQuery}
                     onChange={(event) => setSearchQuery(event.target.value)}
-                    placeholder="Code, name, slug, or operational summary"
+                    placeholder="Mã, tên, slug hoặc tóm tắt vận hành"
                     className="w-full rounded-2xl border border-gray-200 bg-white py-3 pl-10 pr-4 text-sm focus:border-[#014D2D] focus:outline-none"
                   />
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold uppercase tracking-wider text-gray-500">Lifecycle</label>
+                <label className="text-xs font-semibold uppercase tracking-wider text-gray-500">Vòng đời</label>
                 <select
                   value={statusFilter}
                   onChange={(event) => setStatusFilter(event.target.value as CycleFilterStatus)}
                   className="w-full rounded-2xl border border-gray-200 bg-white px-4 py-3 text-sm focus:border-[#014D2D] focus:outline-none"
                 >
-                  <option value="ALL">All statuses</option>
+                  <option value="ALL">Tất cả trạng thái</option>
                   {lifecycleSteps.map((status) => (
-                    <option key={status} value={status}>{status}</option>
+                    <option key={status} value={status}>{getCycleStatusLabel(status)}</option>
                   ))}
                 </select>
               </div>
@@ -262,7 +308,7 @@ export function CycleManagementPanel({ cycles }: CycleManagementPanelProps) {
                           {cycle.code}
                         </span>
                         <span className={`inline-flex rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.18em] ${getStatusTone(cycle.status)}`}>
-                          {lifecycleStatus}
+                          {getCycleStatusLabel(lifecycleStatus)}
                         </span>
                       </div>
                       <h4 className="mt-3 text-lg font-bold tracking-tight text-gray-900">{cycle.name}</h4>
@@ -276,7 +322,7 @@ export function CycleManagementPanel({ cycles }: CycleManagementPanelProps) {
                       </span>
                       <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700">
                         <Layers3 className="h-3.5 w-3.5" />
-                        Order {cycle.displayOrder}
+                        Thứ tự {cycle.displayOrder}
                       </span>
                     </div>
                   </div>
@@ -287,8 +333,8 @@ export function CycleManagementPanel({ cycles }: CycleManagementPanelProps) {
             {filteredCycles.length === 0 && (
               <div className="rounded-[28px] border border-dashed border-gray-200 bg-white p-12 text-center">
                 <Flag className="mx-auto h-12 w-12 text-gray-300" />
-                <h4 className="mt-4 text-xl font-bold text-gray-900">No cycles match this view</h4>
-                <p className="mt-2 text-sm text-gray-500">Adjust the search or lifecycle filter to widen the management scope.</p>
+                <h4 className="mt-4 text-xl font-bold text-gray-900">Không có khóa phù hợp</h4>
+                <p className="mt-2 text-sm text-gray-500">Điều chỉnh tìm kiếm hoặc bộ lọc vòng đời để mở rộng phạm vi quản lý.</p>
               </div>
             )}
           </div>
@@ -299,36 +345,36 @@ export function CycleManagementPanel({ cycles }: CycleManagementPanelProps) {
             <div className="rounded-[28px] border border-gray-100 bg-white p-5 shadow-sm xl:sticky xl:top-24">
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-[0.24em] text-gray-400">Cycle workspace</p>
+                  <p className="text-xs font-bold uppercase tracking-[0.24em] text-gray-400">Không gian khóa</p>
                   <h4 className="mt-2 text-lg font-bold tracking-tight text-gray-900">{selectedCycle.name}</h4>
                   <p className="mt-1 text-sm text-gray-500">{selectedCycle.slug}</p>
                 </div>
                 <span className={`inline-flex rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.18em] ${getStatusTone(selectedCycle.status)}`}>
-                  {normalizeStatus(selectedCycle.status)}
+                  {getCycleStatusLabel(normalizeStatus(selectedCycle.status))}
                 </span>
               </div>
 
               <div className="mt-6 grid grid-cols-2 gap-3">
                 <div className="rounded-2xl border border-gray-100 bg-[#FAF9F6] p-4">
-                  <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">Timeline</p>
+                  <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">Thời gian</p>
                   <p className="mt-2 text-sm font-semibold text-gray-900">{selectedCycle.startYear} - {selectedCycle.endYear}</p>
                 </div>
                 <div className="rounded-2xl border border-gray-100 bg-[#FAF9F6] p-4">
-                  <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">Display order</p>
+                  <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">Thứ tự hiển thị</p>
                   <p className="mt-2 text-sm font-semibold text-gray-900">{selectedCycle.displayOrder}</p>
                 </div>
                 <div className="rounded-2xl border border-gray-100 bg-[#FAF9F6] p-4">
-                  <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">Visibility</p>
-                  <p className="mt-2 text-sm font-semibold text-gray-900">{selectedCycle.visibility}</p>
+                  <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">Hiển thị</p>
+                  <p className="mt-2 text-sm font-semibold text-gray-900">{getVisibilityLabel(selectedCycle.visibility)}</p>
                 </div>
                 <div className="rounded-2xl border border-gray-100 bg-[#FAF9F6] p-4">
-                  <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">Registration</p>
-                  <p className="mt-2 text-sm font-semibold text-gray-900">{selectedCycle.registrationOpen ? "Open" : "Closed"}</p>
+                  <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">Đăng ký</p>
+                  <p className="mt-2 text-sm font-semibold text-gray-900">{selectedCycle.registrationOpen ? "Đang mở" : "Đã đóng"}</p>
                 </div>
               </div>
 
               <div className="mt-6 rounded-[24px] border border-gray-100 bg-[#FAF9F6] p-4">
-                <p className="text-xs font-bold uppercase tracking-[0.24em] text-gray-400">Operational summary</p>
+                <p className="text-xs font-bold uppercase tracking-[0.24em] text-gray-400">Tóm tắt vận hành</p>
                 <p className="mt-3 text-sm leading-relaxed text-gray-600">{selectedCycle.summary}</p>
               </div>
 
@@ -336,34 +382,26 @@ export function CycleManagementPanel({ cycles }: CycleManagementPanelProps) {
                 <div className="flex items-center justify-between rounded-2xl border border-gray-100 px-4 py-3">
                   <div>
                     <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">Mức sẵn sàng bản đồ</p>
-                    <p className="mt-1 text-sm text-gray-600">Controls whether this cycle can be exposed cleanly in map flows.</p>
+                    <p className="mt-1 text-sm text-gray-600">Xác định khóa này đã đủ điều kiện xuất hiện trong luồng bản đồ hay chưa.</p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={handleBackendOnlyAction}
-                    className={`rounded-full px-3 py-1.5 text-xs font-bold ${selectedCycle.mapReady ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}
-                  >
-                    {selectedCycle.mapReady ? "Ready" : "Needs setup"}
-                  </button>
+                  <span className={`rounded-full px-3 py-1.5 text-xs font-bold ${selectedCycle.mapReady ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>
+                    {selectedCycle.mapReady ? "Sẵn sàng" : "Cần thiết lập"}
+                  </span>
                 </div>
 
                 <div className="flex items-center justify-between rounded-2xl border border-gray-100 px-4 py-3">
                   <div>
-                    <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">Cycle visibility</p>
-                    <p className="mt-1 text-sm text-gray-600">Public cycles are easier to surface across community experiences.</p>
+                    <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">Hiển thị khóa</p>
+                    <p className="mt-1 text-sm text-gray-600">Khóa công khai có thể xuất hiện nhất quán trong các trải nghiệm cộng đồng.</p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={handleBackendOnlyAction}
-                    className={`rounded-full px-3 py-1.5 text-xs font-bold ${selectedCycle.visibility === "PUBLIC" ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}
-                  >
-                    {selectedCycle.visibility}
-                  </button>
+                  <span className={`rounded-full px-3 py-1.5 text-xs font-bold ${selectedCycle.visibility === "PUBLIC" ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>
+                    {getVisibilityLabel(selectedCycle.visibility)}
+                  </span>
                 </div>
               </div>
 
               <div className="mt-6 rounded-[24px] border border-gray-100 bg-white p-4">
-                <p className="text-xs font-bold uppercase tracking-[0.24em] text-gray-400">Lifecycle progress</p>
+                <p className="text-xs font-bold uppercase tracking-[0.24em] text-gray-400">Tiến trình vòng đời</p>
                 <div className="mt-4 space-y-3">
                   {lifecycleSteps.map((step, index) => {
                     const stepReached = getStageIndex(normalizeStatus(selectedCycle.status)) >= index;
@@ -373,13 +411,9 @@ export function CycleManagementPanel({ cycles }: CycleManagementPanelProps) {
                           {stepReached ? <CheckCircle2 className="h-4 w-4" /> : <Circle className="h-4 w-4" />}
                         </div>
                         <div>
-                          <p className="text-sm font-semibold text-gray-900">{step}</p>
+                          <p className="text-sm font-semibold text-gray-900">{getCycleStatusLabel(step)}</p>
                           <p className="mt-1 text-sm text-gray-500">
-                            {step === "DRAFT" && "Initial setup before exposure to scholar-facing surfaces."}
-                            {step === "UPCOMING" && "Prepared for launch sequencing and onboarding readiness."}
-                            {step === "ACTIVE" && "Operationally live for core scholar experiences and pin usage."}
-                            {step === "COMPLETED" && "Closed for new activity but still meaningful for archives and visibility."}
-                            {step === "ARCHIVED" && "Retained for historical continuity and low-noise administration."}
+                            {getLifecycleDescription(step)}
                           </p>
                         </div>
                       </div>
@@ -391,21 +425,22 @@ export function CycleManagementPanel({ cycles }: CycleManagementPanelProps) {
               <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <button
                   type="button"
-                  onClick={handleBackendOnlyAction}
-                  className="sm:col-span-2 inline-flex items-center justify-center gap-1.5 rounded-2xl bg-[#014D2D] px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-[#0A5C36]"
+                  disabled={actionPending}
+                  onClick={handleAdvanceCycle}
+                  className="sm:col-span-2 inline-flex items-center justify-center gap-1.5 rounded-2xl bg-[#014D2D] px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-[#0A5C36] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {getActionLabel(normalizeStatus(selectedCycle.status))}
                   <ArrowRight className="h-4 w-4" />
                 </button>
                 <div className="rounded-2xl border border-gray-100 bg-[#FAF9F6] px-4 py-3 text-sm text-gray-600">
-                  <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">Current code</p>
+                  <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">Mã hiện tại</p>
                   <p className="mt-1 font-semibold text-gray-900">{selectedCycle.code}</p>
                 </div>
                 <div className="rounded-2xl border border-gray-100 bg-[#FAF9F6] px-4 py-3 text-sm text-gray-600">
-                  <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">Operational clock</p>
+                  <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">Mốc vận hành</p>
                   <p className="mt-1 inline-flex items-center gap-1.5 font-semibold text-gray-900">
                     <Clock3 className="h-3.5 w-3.5 text-gray-400" />
-                    {selectedCycle.startYear <= new Date().getFullYear() && selectedCycle.endYear >= new Date().getFullYear() ? "Within range" : "Outside current year"}
+                    {selectedCycle.startYear <= new Date().getFullYear() && selectedCycle.endYear >= new Date().getFullYear() ? "Trong khoảng" : "Ngoài năm hiện tại"}
                   </p>
                 </div>
               </div>
@@ -413,8 +448,8 @@ export function CycleManagementPanel({ cycles }: CycleManagementPanelProps) {
           ) : (
             <div className="rounded-[28px] border border-dashed border-gray-200 bg-white p-12 text-center xl:sticky xl:top-24">
               <Flag className="mx-auto h-12 w-12 text-gray-300" />
-              <h4 className="mt-4 text-xl font-bold text-gray-900">Select a cycle</h4>
-              <p className="mt-2 text-sm text-gray-500">Choose a cycle from the management queue to inspect its lifecycle and operating readiness.</p>
+              <h4 className="mt-4 text-xl font-bold text-gray-900">Chọn một khóa</h4>
+              <p className="mt-2 text-sm text-gray-500">Chọn khóa trong hàng đợi quản lý để xem vòng đời và mức sẵn sàng vận hành.</p>
             </div>
           )}
         </div>

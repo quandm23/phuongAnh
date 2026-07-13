@@ -36,12 +36,12 @@ const FEATURES = [
     icon: Compass,
     iconClass: "bg-primary/10 text-primary",
     title: "Bản đồ số Tinh Hoa Map",
-    desc: "Tọa độ vinh danh trực quan. Mỗi Scholar xuất hiện với hồ sơ cá nhân độc lập cùng mạng lưới kết nối ánh sáng rực rỡ.",
+    desc: "Tọa độ vinh danh trực quan. Mỗi học giả xuất hiện với hồ sơ cá nhân độc lập cùng mạng lưới kết nối ánh sáng rực rỡ.",
   },
   {
     icon: ShieldCheck,
     iconClass: "bg-secondary/10 text-secondary",
-    title: "Huy hiệu Tinh Hoa Scholar",
+    title: "Huy hiệu Học giả Tinh Hoa",
     desc: "Hệ thống xác thực uy tín thông qua email chứng nhận đạt học bổng được duyệt bởi BTC.",
   },
   {
@@ -53,8 +53,8 @@ const FEATURES = [
   {
     icon: Users,
     iconClass: "bg-primary/10 text-primary dark:bg-accent/10 dark:text-accent",
-    title: "YOU RADIO Podcast",
-    desc: "Chuỗi đối thoại định hướng nghề nghiệp và truyền cảm hứng thực tế từ các chuyên gia và Scholars.",
+    title: "Chương trình YOU RADIO",
+    desc: "Chuỗi đối thoại định hướng nghề nghiệp và truyền cảm hứng thực tế từ các chuyên gia và học giả.",
   },
 ] as const;
 
@@ -121,7 +121,7 @@ export function LandingSection({
             transition={fadeInUpTransition(0.2)}
             className="mx-auto mb-10 max-w-2xl font-sans text-slate-300 leading-relaxed md:text-lg"
           >
-            Nền tảng kết nối nhân tài độc quyền dành cho các Scholars nhận Học
+            Nền tảng kết nối nhân tài độc quyền dành cho các học giả nhận Học
             bổng Nhân tài Kỷ nguyên số Việt Nam. Cùng nhau hội tụ, lan tỏa và
             định hình tương lai công nghệ nước nhà.
           </motion.p>
@@ -334,7 +334,7 @@ export function LandingSection({
         <div className="relative z-10 mx-auto max-w-4xl space-y-12 text-center">
           <div className="space-y-4">
             <span className="block font-mono text-xs font-bold uppercase tracking-wider text-accent">
-              Cảm Nhận Scholar
+              Cảm nhận học giả
             </span>
             <h2 className="text-2xl font-extrabold tracking-tight md:text-3xl">
               Học Viên Nói Gì Về Chúng Tôi

@@ -81,6 +81,7 @@ export function NotificationBell({ enabled }: NotificationBellProps) {
           open && "border-primary/20 bg-primary/5 text-primary",
         )}
         aria-label="Mở bảng thông báo"
+        title="Mở bảng thông báo"
       >
         <Bell className="h-5 w-5" />
         {unreadCount > 0 && (

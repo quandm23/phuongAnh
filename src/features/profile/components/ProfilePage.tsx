@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { useEffect, useMemo, useState, useRef } from "react";
+import { useEffect, useMemo, useState, useRef, type KeyboardEvent } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowRight,
@@ -371,6 +371,15 @@ export function ProfilePage({ user, onLogout, onUpdateUser }: ProfilePageProps) 
     }
   };
 
+  const handleAvatarUploadKeyDown = (event: KeyboardEvent<HTMLLabelElement>) => {
+    if (event.key !== "Enter" && event.key !== " ") {
+      return;
+    }
+
+    event.preventDefault();
+    document.getElementById("profile-avatar-upload")?.click();
+  };
+
   const handleNotificationRead = (notificationId: string) => {
     void markNotificationReadMutation.mutateAsync(notificationId);
   };
@@ -400,7 +409,11 @@ export function ProfilePage({ user, onLogout, onUpdateUser }: ProfilePageProps) 
                 />
                 <label
                   htmlFor="profile-avatar-upload"
-                  className={`absolute -bottom-2 -right-2 inline-flex h-10 w-10 items-center justify-center rounded-2xl border border-white bg-[#014D2D] text-white shadow-md ${isUploadingAvatar ? "cursor-wait" : "cursor-pointer hover:bg-[#0A5C36]"}`}
+                  aria-label={isUploadingAvatar ? "Đang tải ảnh đại diện" : "Tải ảnh đại diện"}
+                  title={isUploadingAvatar ? "Đang tải ảnh đại diện" : "Tải ảnh đại diện"}
+                  tabIndex={0}
+                  onKeyDown={handleAvatarUploadKeyDown}
+                  className={`absolute -bottom-2 -right-2 inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-white bg-[#014D2D] text-white shadow-md focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-100 ${isUploadingAvatar ? "cursor-wait" : "cursor-pointer hover:bg-[#0A5C36]"}`}
                 >
                   {isUploadingAvatar ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />}
                 </label>
@@ -485,7 +498,7 @@ export function ProfilePage({ user, onLogout, onUpdateUser }: ProfilePageProps) 
                 className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-rose-50 px-4 py-3 text-sm font-bold text-rose-700 transition-colors hover:bg-rose-100"
               >
                 <LogOut className="h-4 w-4" />
-                ĐĒng xuất
+                Đăng xuất
               </button>
             </div>
           </div>
@@ -526,12 +539,12 @@ export function ProfilePage({ user, onLogout, onUpdateUser }: ProfilePageProps) 
                       <InputField label="Số điện thoại" value={draft.phoneNumber} onChange={(value) => handleDraftChange("phoneNumber", value)} />
                       <InputField label="Trường học" value={draft.university} onChange={(value) => handleDraftChange("university", value)} />
                       <InputField label="Chuyên ngành" value={draft.major} onChange={(value) => handleDraftChange("major", value)} />
-                      <InputField label="NĒm khóa" value={draft.cohortYear} onChange={(value) => handleDraftChange("cohortYear", value)} />
+                      <InputField label="Năm khóa" value={draft.cohortYear} onChange={(value) => handleDraftChange("cohortYear", value)} />
                       <InputField label="Năm tốt nghiệp" value={draft.graduationYear} onChange={(value) => handleDraftChange("graduationYear", value)} />
                     </div>
 
                     <div className="space-y-1.5">
-                      <label className="text-xs font-semibold uppercase tracking-[0.18em] text-gray-500">TiỒu sử</label>
+                      <label className="text-xs font-semibold uppercase tracking-[0.18em] text-gray-500">Tiểu sử</label>
                       <textarea
                         rows={5}
                         maxLength={1000}

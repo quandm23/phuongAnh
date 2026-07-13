@@ -27,7 +27,7 @@ export interface NotificationUnreadCountResponse {
 export interface NotificationBroadcastRequest {
   recipientUserIds?: string[];
   recipientEmails?: string[];
-  roles?: Array<"ADMIN" | "ORGANIZER" | "MEMBER">;
+  roles?: Array<"ADMIN" | "MEMBER">;
   allActiveUsers?: boolean;
   type: NotificationResponse["type"];
   title: string;

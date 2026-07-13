@@ -20,12 +20,12 @@ import {
 import type { EventResponse, EventStatus } from "@/types/event";
 
 const STATUS_LABEL: Record<EventStatus, string> = {
-  DRAFT: "Ban nhap",
-  REGISTRATION_OPEN: "Dang mo dang ky",
-  UPCOMING: "Sap dien ra",
-  ONGOING: "Dang dien ra",
-  ENDED: "Da ket thuc",
-  CANCELLED: "Da huy",
+  DRAFT: "Bản nháp",
+  REGISTRATION_OPEN: "Đang mở đăng ký",
+  UPCOMING: "Sắp diễn ra",
+  ONGOING: "Đang diễn ra",
+  ENDED: "Đã kết thúc",
+  CANCELLED: "Đã hủy",
 };
 
 function formatDateTime(value: string) {
@@ -54,14 +54,14 @@ function AuthRequiredState() {
     <div className="mx-auto flex min-h-[55vh] max-w-2xl items-center justify-center px-6 py-16">
       <Card className="rounded-[28px] border-emerald-100 bg-white/90 text-center shadow-sm">
         <CardHeader>
-          <CardTitle className="text-2xl font-extrabold text-gray-950">Can dang nhap de xem su kien</CardTitle>
+          <CardTitle className="text-2xl font-extrabold text-gray-950">Cần đăng nhập để xem sự kiện</CardTitle>
         </CardHeader>
         <CardContent className="space-y-5">
           <p className="text-sm leading-relaxed text-gray-500">
-            Event Module hien ket noi truc tiep backend va yeu cau tai khoan hoc gia da xac thuc.
+            Mô-đun sự kiện hiện kết nối trực tiếp hệ thống và yêu cầu tài khoản học giả đã xác thực.
           </p>
           <Button asChild className="rounded-2xl bg-[#014D2D]">
-            <Link href="/auth/login?redirect=/events">Dang nhap</Link>
+            <Link href="/auth/login?redirect=/events">Đăng nhập</Link>
           </Button>
         </CardContent>
       </Card>
@@ -82,19 +82,19 @@ export function EventListApiPage() {
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-3xl space-y-4">
             <Badge variant="success" className="rounded-full px-3 py-1 uppercase tracking-[0.22em]">
-              YOU BELONG Events
+              Sự kiện YOU BELONG
             </Badge>
             <h1 className="text-3xl font-extrabold tracking-tight text-gray-950 md:text-5xl">
-              Nhung diem hen giu cong dong hoc gia tiep tuc song dong
+              Những điểm hẹn giữ cộng đồng học giả tiếp tục sống động
             </h1>
             <p className="text-sm leading-relaxed text-gray-600 md:text-base">
-              Xem lich trinh, dang ky giu cho, nhan ve QR va tham gia cac hoat dong sau Big Event.
+              Xem lịch trình, đăng ký giữ chỗ, nhận vé QR và tham gia các hoạt động sau Big Event.
             </p>
           </div>
           <div className="grid grid-cols-3 gap-3">
-            <Metric label="Su kien" value={data?.totalElements ?? 0} />
-            <Metric label="Dang mo" value={data?.content.filter((event) => event.registrationOpen).length ?? 0} />
-            <Metric label="Ve da cap" value={data?.content.reduce((total, event) => total + event.registeredCount, 0) ?? 0} />
+            <Metric label="Sự kiện" value={data?.totalElements ?? 0} />
+            <Metric label="Đang mở" value={data?.content.filter((event) => event.registrationOpen).length ?? 0} />
+            <Metric label="Vé đã cấp" value={data?.content.reduce((total, event) => total + event.registeredCount, 0) ?? 0} />
           </div>
         </div>
       </section>
@@ -151,10 +151,10 @@ function EventCard({ event }: { event: EventResponse }) {
         <div className="grid gap-2 text-sm text-gray-600">
           <span className="inline-flex items-center gap-2"><CalendarDays className="h-4 w-4 text-emerald-700" />{formatDateTime(event.startAt)}</span>
           <span className="inline-flex items-center gap-2"><MapPin className="h-4 w-4 text-emerald-700" />{event.locationName}</span>
-          <span className="inline-flex items-center gap-2"><Users className="h-4 w-4 text-emerald-700" />{event.registeredCount}/{event.capacity} dang ky</span>
+          <span className="inline-flex items-center gap-2"><Users className="h-4 w-4 text-emerald-700" />{event.registeredCount}/{event.capacity} đăng ký</span>
         </div>
         <Button asChild className="w-full rounded-2xl bg-[#014D2D]">
-          <Link href={`/events/${event.id}`}>Xem chi tiet va dang ky</Link>
+          <Link href={`/events/${event.id}`}>Xem chi tiết và đăng ký</Link>
         </Button>
       </CardContent>
     </Card>
@@ -170,7 +170,7 @@ export function EventDetailApiPage({ eventId }: { eventId: string }) {
   const handleRegister = async () => {
     try {
       await registerMutation.mutateAsync(eventId);
-      toast.success("Dang ky su kien thanh cong. Ve QR da san sang.");
+      toast.success("Đăng ký sự kiện thành công. Vé QR đã sẵn sàng.");
     } catch (mutationError) {
       if (mutationError instanceof ApiClientError && mutationError.status === 401) {
         router.push(`/auth/login?redirect=/events/${eventId}`);
@@ -183,7 +183,7 @@ export function EventDetailApiPage({ eventId }: { eventId: string }) {
   const handleCancel = async () => {
     try {
       await cancelMutation.mutateAsync(eventId);
-      toast.success("Da huy dang ky su kien.");
+      toast.success("Đã hủy đăng ký sự kiện.");
     } catch (mutationError) {
       toast.error(getErrorMessage(mutationError));
     }
@@ -223,15 +223,15 @@ export function EventDetailApiPage({ eventId }: { eventId: string }) {
         <div className="grid gap-8 p-6 md:p-8 xl:grid-cols-[minmax(0,1fr)_390px]">
           <div className="space-y-6">
             <div className="grid gap-4 md:grid-cols-3">
-              <InfoCard icon={<CalendarDays className="h-5 w-5" />} title="Thoi gian" value={formatDateTime(event.startAt)} />
-              <InfoCard icon={<MapPin className="h-5 w-5" />} title="Dia diem" value={event.locationName} />
-              <InfoCard icon={<Ticket className="h-5 w-5" />} title="Suc chua" value={`${event.registeredCount}/${event.capacity}`} />
+              <InfoCard icon={<CalendarDays className="h-5 w-5" />} title="Thời gian" value={formatDateTime(event.startAt)} />
+              <InfoCard icon={<MapPin className="h-5 w-5" />} title="Địa điểm" value={event.locationName} />
+              <InfoCard icon={<Ticket className="h-5 w-5" />} title="Sức chứa" value={`${event.registeredCount}/${event.capacity}`} />
             </div>
 
             <Card className="rounded-[28px] border-gray-100">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-xl font-extrabold">
-                  <Clock3 className="h-5 w-5 text-emerald-700" /> Agenda
+                  <Clock3 className="h-5 w-5 text-emerald-700" /> Lịch trình
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
@@ -276,32 +276,32 @@ export function EventDetailApiPage({ eventId }: { eventId: string }) {
           <aside className="space-y-5 xl:sticky xl:top-24 xl:self-start">
             <Card className="rounded-[28px] border-emerald-100 bg-[linear-gradient(180deg,#ffffff_0%,#f1fbf5_100%)]">
               <CardHeader>
-                <CardTitle>Dang ky tham gia</CardTitle>
+                <CardTitle>Đăng ký tham gia</CardTitle>
               </CardHeader>
               <CardContent className="space-y-5">
                 <div className="grid grid-cols-2 gap-3">
-                  <Metric label="Con lai" value={event.remainingCapacity} />
-                  <Metric label="Da dang ky" value={event.registeredCount} />
+                  <Metric label="Còn lại" value={event.remainingCapacity} />
+                  <Metric label="Đã đăng ký" value={event.registeredCount} />
                 </div>
-                <p className="text-sm text-gray-600">Han dang ky: {formatDateTime(event.registrationDeadline)}</p>
+                <p className="text-sm text-gray-600">Hạn đăng ký: {formatDateTime(event.registrationDeadline)}</p>
                 {event.registeredByCurrentUser ? (
                   <div className="space-y-4">
                     <div className="rounded-2xl border border-emerald-200 bg-white p-4 text-emerald-800">
                       <CheckCircle2 className="h-5 w-5" />
-                      <p className="mt-2 text-sm font-bold">Ban da dang ky su kien nay.</p>
+                      <p className="mt-2 text-sm font-bold">Bạn đã đăng ký sự kiện này.</p>
                     </div>
                     <Button variant="outline" className="w-full rounded-2xl" onClick={handleCancel} disabled={cancelMutation.isPending}>
-                      Huy dang ky
+                      Hủy đăng ký
                     </Button>
                   </div>
                 ) : (
                   <Button className="w-full rounded-2xl bg-[#014D2D]" onClick={handleRegister} disabled={!event.registrationOpen || !canAct || registerMutation.isPending}>
-                    {event.registrationOpen ? "Dang ky giu cho" : "Dang ky da dong"}
+                    {event.registrationOpen ? "Đăng ký giữ chỗ" : "Đăng ký đã đóng"}
                   </Button>
                 )}
                 <div className="rounded-2xl border border-dashed border-emerald-200 bg-white p-4 text-center">
                   <QrCode className="mx-auto h-8 w-8 text-emerald-700" />
-                  <p className="mt-2 text-xs text-gray-500">QR ticket se hien trong response dang ky va khu vuc admin check-in.</p>
+                  <p className="mt-2 text-xs text-gray-500">Vé QR sẽ hiển thị trong phản hồi đăng ký và khu vực admin check-in.</p>
                 </div>
               </CardContent>
             </Card>

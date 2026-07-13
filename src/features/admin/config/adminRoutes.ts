@@ -1,6 +1,6 @@
 import type { AdminTab } from "@/features/admin/components/AdminPanel";
 
-export type AdminRole = "ADMIN" | "MODERATOR" | "ORGANIZER";
+export type AdminRole = "ADMIN";
 
 export interface AdminRouteConfig {
   tab: AdminTab;
@@ -12,22 +12,22 @@ export const ADMIN_ROUTES: Record<AdminTab, AdminRouteConfig> = {
   overview: {
     tab: "overview",
     path: "/admin/dashboard",
-    allowedRoles: ["ADMIN", "MODERATOR"],
+    allowedRoles: ["ADMIN"],
   },
   verification: {
     tab: "verification",
     path: "/admin/verification",
-    allowedRoles: ["ADMIN", "MODERATOR"],
+    allowedRoles: ["ADMIN"],
   },
   scholars: {
     tab: "scholars",
     path: "/admin/scholars",
-    allowedRoles: ["ADMIN", "MODERATOR"],
+    allowedRoles: ["ADMIN"],
   },
   events: {
     tab: "events",
     path: "/admin/events",
-    allowedRoles: ["ADMIN", "ORGANIZER"],
+    allowedRoles: ["ADMIN"],
   },
   export: {
     tab: "export",
@@ -47,7 +47,7 @@ export const ADMIN_ROUTES: Record<AdminTab, AdminRouteConfig> = {
   pins: {
     tab: "pins",
     path: "/admin/pins",
-    allowedRoles: ["ADMIN", "MODERATOR"],
+    allowedRoles: ["ADMIN"],
   },
   insights: {
     tab: "insights",
@@ -62,7 +62,7 @@ export function getAdminRoutePath(tab: AdminTab) {
 
 export function normalizeAdminRole(role: string | undefined): AdminRole | null {
   const normalizedRole = role?.trim().replace(/^ROLE_/, "").toUpperCase();
-  return normalizedRole === "ADMIN" || normalizedRole === "MODERATOR" || normalizedRole === "ORGANIZER"
+  return normalizedRole === "ADMIN"
     ? normalizedRole
     : null;
 }

@@ -25,6 +25,7 @@ export function ThemeToggle({ className }: ThemeToggleProps) {
         size="icon"
         className={cn("rounded-xl", className)}
         aria-label="Chuyển giao diện"
+        title="Chuyển giao diện"
         disabled
       >
         <Sun className="h-5 w-5" />

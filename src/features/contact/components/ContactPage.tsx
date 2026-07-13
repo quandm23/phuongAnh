@@ -22,8 +22,8 @@ interface FAQItem {
 
 const FAQS: FAQItem[] = [
   {
-    q: "Làm thế nào để được cấp Dấu xác thực Tinh Hoa Scholar?",
-    a: 'Bạn chỉ cần đăng ký tài khoản, bổ sung đầy đủ thông tin cá nhân trên trang cá nhân. Sau đó, tại tab "Xác thực Tinh Hoa Scholar", tải lên ảnh chụp màn hình email thông báo chính thức đạt học bổng FPT Digital Talent 2026. Ban tổ chức sẽ đối soát thông tin và phê duyệt cấp dấu sao trong vòng 24 - 48 giờ làm việc.',
+    q: "Làm thế nào để được cấp Dấu xác thực Học giả Tinh Hoa?",
+    a: 'Bạn chỉ cần đăng ký tài khoản, bổ sung đầy đủ thông tin cá nhân trên trang cá nhân. Sau đó, tại tab "Xác thực Học giả Tinh Hoa", tải lên ảnh chụp màn hình email thông báo chính thức đạt học bổng FPT Digital Talent 2026. Ban tổ chức sẽ đối soát thông tin và phê duyệt cấp dấu sao trong vòng 24 - 48 giờ làm việc.',
   },
   {
     q: "Dấu xác thực Tinh Hoa mang lại những quyền lợi đặc biệt gì?",
@@ -34,8 +34,8 @@ const FAQS: FAQItem[] = [
     a: "Hoàn toàn được! Bạn có thể đăng ký tài khoản với tư cách thành viên để theo dõi tin tức, sự kiện, YOU RADIO, và thông tin học bổng. Tuy nhiên, tài khoản sẽ không có Dấu xác thực Tinh Hoa.",
   },
   {
-    q: "Làm sao để kết nối với các bạn Scholar khác trên bản đồ?",
-    a: "Trên Tinh Hoa Map, bạn hãy bấm vào các điểm sáng nhấp nháy đại diện cho các Scholar ở từng tỉnh thành để xem hồ sơ cá nhân và quét mã QR Code để tham gia trực tiếp nhóm chat Messenger / Facebook kín.",
+    q: "Làm sao để kết nối với các học giả khác trên bản đồ?",
+    a: "Trên Tinh Hoa Map, bạn hãy bấm vào các điểm sáng nhấp nháy đại diện cho các học giả ở từng tỉnh thành để xem hồ sơ cá nhân và quét mã QR để tham gia trực tiếp nhóm chat Messenger / Facebook kín.",
   },
 ];
 

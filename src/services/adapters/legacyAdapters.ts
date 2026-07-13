@@ -1,5 +1,5 @@
 import type { MapPin, Scholar, ScholarProfile } from "@/types/app";
-import type { Event, EventAgendaItem, EventRegistration } from "@/types/app";
+import type { Event, EventAgendaItem } from "@/types/app";
 import type { EventResponse } from "@/types/event";
 
 const DEFAULT_AVATAR_URL =
@@ -52,16 +52,7 @@ export function toLegacyEvent(event: EventResponse): Event {
       description: item.description ?? "",
     })),
     speakers: event.speakers.map((speaker) => speaker.fullName),
-    registrations: Array.from({ length: event.registeredCount }).map<EventRegistration>((_, index) => ({
-      id: `${event.id}-registration-${index}`,
-      scholarId: "",
-      scholarName: "Học giả",
-      scholarEmail: "",
-      registeredAt: event.createdAt ?? event.startAt,
-      qrCode: "",
-      attendanceStatus: "REGISTERED",
-      checkedInAt: null,
-    })),
+    registrations: [],
   };
 }
 

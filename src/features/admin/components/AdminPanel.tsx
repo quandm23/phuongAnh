@@ -27,7 +27,7 @@ import {
   Users,
   X,
 } from "lucide-react";
-import type { Event, EventAttendanceStatus, EventDraft, MapCycle, MapIsland, MapPin, Scholar } from "@/types/app";
+import type { Event, EventDraft, MapCycle, MapIsland, MapPin, Scholar } from "@/types/app";
 import { CycleManagementPanel } from "@/features/admin/components/CycleManagementPanel";
 import { IslandManagementPanel } from "@/features/admin/components/IslandManagementPanel";
 import { PinModerationPanel } from "@/features/admin/components/PinModerationPanel";
@@ -43,10 +43,15 @@ interface AdminPanelProps {
   cycles?: MapCycle[];
   islands?: MapIsland[];
   pins?: MapPin[];
-  onCreateEvent: (draft: EventDraft) => string;
-  onUpdateEvent: (eventId: string, draft: EventDraft) => void;
-  onDeleteEvent: (eventId: string) => void;
-  onUpdateEventAttendance: (eventId: string, registrationId: string, status: EventAttendanceStatus) => void;
+  onCreateEvent: (draft: EventDraft) => Promise<string>;
+  onUpdateEvent: (eventId: string, draft: EventDraft) => Promise<void>;
+  onDeleteEvent: (eventId: string) => Promise<void>;
+  eventMutationPending?: boolean;
+  onAdvanceCycle: (cycle: MapCycle, nextStatus: string) => void;
+  cycleMutationPending?: boolean;
+  onApprovePin: (pinId: string) => void;
+  onRejectPin: (pinId: string, reason?: string) => void;
+  pinMutationPending?: boolean;
   onApproveScholar: (scholarId: string) => void;
   onRejectScholar: (scholarId: string) => void;
 }
@@ -135,7 +140,12 @@ export function AdminPanel({
   onCreateEvent,
   onUpdateEvent,
   onDeleteEvent,
-  onUpdateEventAttendance,
+  eventMutationPending,
+  onAdvanceCycle,
+  cycleMutationPending,
+  onApprovePin,
+  onRejectPin,
+  pinMutationPending,
   onApproveScholar,
   onRejectScholar,
 }: AdminPanelProps) {
@@ -726,7 +736,7 @@ export function AdminPanel({
                               <p className="mt-1 text-sm text-gray-500">{scholar.school}</p>
                               <p className="mt-1 text-xs text-gray-400">{scholar.email} | {scholar.province}</p>
                               <p className="mt-3 text-sm leading-relaxed text-gray-600">
-                                Ng?nh ??nh h??ng: <span className="font-semibold text-gray-800">{scholar.desiredMajor}</span>
+                                Ngành định hướng: <span className="font-semibold text-gray-800">{scholar.desiredMajor}</span>
                               </p>
                             </div>
                           </div>
@@ -768,7 +778,7 @@ export function AdminPanel({
                         <ShieldCheck className="mx-auto h-12 w-12 text-emerald-600" />
                             <h4 className="mt-4 text-xl font-bold text-gray-900">Không có hồ sơ chờ xác minh</h4>
                         <p className="mt-2 text-sm text-gray-500">
-                          H?ng ??i qu?n tr? ?? ???c x? l? xong ? th?i ?i?m hi?n t?i.
+                          Hàng đợi quản trị đã được xử lý xong ở thời điểm hiện tại.
                         </p>
                       </div>
                     )}
@@ -828,7 +838,7 @@ export function AdminPanel({
                     </div>
                     <div className="rounded-[24px] border border-gray-100 bg-muted/45 p-4 md:col-span-3 xl:col-span-1">
                       <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">
-                        Minh ch?ng ?? t?i l?n
+                        Minh chứng đã tải lên
                       </p>
                       <p className="mt-3 text-3xl font-extrabold tracking-tight text-gray-900">
                         {visibleProofCount}
@@ -862,7 +872,7 @@ export function AdminPanel({
                                 type="text"
                                 value={scholarSearchQuery}
                                 onChange={(event) => setScholarSearchQuery(event.target.value)}
-                                placeholder="T?n, email, tr??ng, ng?nh ho?c t?nh/th?nh"
+                                placeholder="Tên, email, trường, ngành hoặc tỉnh/thành"
                                 className="w-full rounded-2xl border border-gray-200 bg-white py-3 pl-10 pr-4 text-sm focus:border-primary focus:outline-none"
                               />
                             </div>
@@ -880,7 +890,7 @@ export function AdminPanel({
                               <option value="ALL">Tất cả trạng thái</option>
                               <option value="VERIFIED">Đã xác minh</option>
                               <option value="PENDING">Chờ duyệt</option>
-                              <option value="STANDARD">Standard member</option>
+                              <option value="STANDARD">Thành viên thường</option>
                             </select>
                           </div>
 
@@ -1103,7 +1113,7 @@ export function AdminPanel({
                           <IdCard className="mx-auto h-12 w-12 text-gray-300" />
                           <h4 className="mt-4 text-xl font-bold text-gray-900">Chọn một hồ sơ học giả</h4>
                           <p className="mt-2 text-sm text-gray-500">
-                            Ch?n m?t h?c gi? t? danh m?c ?? l?c ?? xem s?c kh?e h? s? v? th?c hi?n thao t?c.
+                            Chọn một học giả từ danh mục bộ lọc để xem sức khỏe hồ sơ và thực hiện thao tác.
                           </p>
                         </div>
                       )}
@@ -1126,7 +1136,7 @@ export function AdminPanel({
                     onCreateEvent={onCreateEvent}
                     onUpdateEvent={onUpdateEvent}
                     onDeleteEvent={onDeleteEvent}
-                    onUpdateAttendance={onUpdateEventAttendance}
+                    saving={eventMutationPending}
                   />
                 </motion.div>
               )}
@@ -1153,7 +1163,7 @@ export function AdminPanel({
                   transition={revealTransition}
                   className="space-y-6"
                 >
-                  <CycleManagementPanel cycles={cycles} />
+                  <CycleManagementPanel cycles={cycles} onAdvanceCycle={onAdvanceCycle} actionPending={cycleMutationPending} />
                 </motion.div>
               )}
 
@@ -1179,7 +1189,7 @@ export function AdminPanel({
                   transition={revealTransition}
                   className="space-y-6"
                 >
-                  <PinModerationPanel pins={pins} />
+                  <PinModerationPanel pins={pins} onApprovePin={onApprovePin} onRejectPin={onRejectPin} actionPending={pinMutationPending} />
                 </motion.div>
               )}
 
@@ -1360,7 +1370,9 @@ export function AdminPanel({
               <button
                 type="button"
                 onClick={() => setSelectedScreenshot(null)}
-                className="absolute right-4 top-4 z-10 rounded-full bg-white/90 p-2 text-gray-500 shadow-sm transition-colors hover:text-gray-900"
+                aria-label="Đóng trình xem minh chứng"
+                title="Đóng trình xem minh chứng"
+                className="absolute right-4 top-4 z-10 inline-flex h-11 w-11 items-center justify-center rounded-full bg-white/90 text-gray-500 shadow-sm transition-colors hover:text-gray-900 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-100"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -1388,11 +1400,6 @@ export function AdminPanel({
     </div>
   );
 }
-
-
-
-
-
 
 
 

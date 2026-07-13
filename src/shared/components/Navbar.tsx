@@ -111,7 +111,8 @@ export function Navbar({
               "relative cursor-pointer rounded-2xl border border-transparent text-muted-foreground hover:border-amber-200 hover:bg-amber-50 hover:text-amber-700",
               activeView === "admin" && "border-amber-200 bg-amber-50 text-amber-700 shadow-sm",
             )}
-            title="Cổng quản trị"
+            aria-label="Mở cổng quản trị"
+            title="Mở cổng quản trị"
           >
             <Shield className="h-5 w-5" />
             {pendingCount > 0 && (
@@ -176,6 +177,7 @@ export function Navbar({
             onClick={onToggleMobile}
             className="cursor-pointer rounded-2xl"
             aria-label={mobileOpen ? "Đóng menu" : "Mở menu"}
+            title={mobileOpen ? "Đóng menu" : "Mở menu"}
           >
             {mobileOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
           </Button>

@@ -13,9 +13,9 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { useDownloadExportFile, useExportPin } from "@/features/export/hooks/useExportQueries";
 import { AppImage } from "@/shared/components/AppImage";
 import { PixelQrCode } from "@/shared/components/PixelQrCode";
-import { useDownloadExportFile, useExportPin } from "@/features/export/hooks/useExportQueries";
 import {
   copyExportShareLink,
   shareExportResult,
@@ -42,6 +42,18 @@ function formatBytes(value: number) {
   return `${(value / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+function getModerationLabel(status?: string) {
+  if (status === "APPROVED") {
+    return "Đã duyệt";
+  }
+
+  if (status === "REJECTED") {
+    return "Bị từ chối";
+  }
+
+  return status ?? "Chưa xác định";
+}
+
 export function ExportDialog({ pin, open, onOpenChange }: ExportDialogProps) {
   const [format, setFormat] = useState<PinExportFormat>("PNG");
   const [includeQr, setIncludeQr] = useState(true);
@@ -63,9 +75,9 @@ export function ExportDialog({ pin, open, onOpenChange }: ExportDialogProps) {
         payload: { format, includeQr, createShareLink },
       });
       setResult(response);
-      toast.success("Đã tạo tệp export.");
+      toast.success("Đã tạo tệp xuất.");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Không thể tạo export.");
+      toast.error(error instanceof Error ? error.message : "Không thể tạo tệp xuất.");
     }
   };
 
@@ -81,7 +93,7 @@ export function ExportDialog({ pin, open, onOpenChange }: ExportDialogProps) {
       });
       toast.success("Đã bắt đầu tải xuống.");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Không thể tải tệp export.");
+      toast.error(error instanceof Error ? error.message : "Không thể tải tệp xuất.");
     }
   };
 
@@ -103,7 +115,7 @@ export function ExportDialog({ pin, open, onOpenChange }: ExportDialogProps) {
       const mode = await shareExportResult(result);
       toast.success(mode === "shared" ? "Đã mở chia sẻ hệ thống." : "Đã sao chép liên kết.");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Không thể chia sẻ export.");
+      toast.error(error instanceof Error ? error.message : "Không thể chia sẻ tệp xuất.");
     }
   };
 
@@ -114,10 +126,10 @@ export function ExportDialog({ pin, open, onOpenChange }: ExportDialogProps) {
           <section className="bg-[linear-gradient(135deg,#fbf8ef_0%,#f5fbf7_55%,#ffffff_100%)] p-6 md:p-8">
             <DialogHeader>
               <DialogTitle className="text-2xl font-black tracking-tight text-slate-950">
-                Export ghim Tinh Hoa Map
+                Xuất ghim Tinh Hoa Map
               </DialogTitle>
               <DialogDescription className="text-sm leading-relaxed text-slate-600">
-                Backend chỉ cho phép export ghim đã duyệt và hồ sơ công khai, để tránh lộ nội dung ẩn.
+                Hệ thống chỉ cho phép xuất ghim đã duyệt và hồ sơ công khai để tránh lộ nội dung ẩn.
               </DialogDescription>
             </DialogHeader>
 
@@ -148,7 +160,7 @@ export function ExportDialog({ pin, open, onOpenChange }: ExportDialogProps) {
                         {pin.islandName}
                       </span>
                       <span className="rounded-full bg-slate-100 px-3 py-1 text-slate-600">
-                        {pin.moderationStatus ?? "UNKNOWN"}
+                        {getModerationLabel(pin.moderationStatus)}
                       </span>
                     </div>
                   </div>
@@ -162,7 +174,8 @@ export function ExportDialog({ pin, open, onOpenChange }: ExportDialogProps) {
                   key={item}
                   type="button"
                   onClick={() => setFormat(item)}
-                  className={`rounded-[24px] border p-4 text-left transition ${
+                  aria-pressed={format === item}
+                  className={`rounded-[24px] border p-4 text-left transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-100 ${
                     format === item
                       ? "border-emerald-300 bg-emerald-50 text-emerald-900"
                       : "border-white bg-white/80 text-slate-700 hover:border-emerald-100"
@@ -170,11 +183,11 @@ export function ExportDialog({ pin, open, onOpenChange }: ExportDialogProps) {
                 >
                   {item === "PNG" ? <FileImage className="h-5 w-5" /> : <FileText className="h-5 w-5" />}
                   <p className="mt-4 text-sm font-black">
-                    {item === "PNG" ? "High-resolution PNG" : "A4 PDF"}
+                    {item === "PNG" ? "PNG độ phân giải cao" : "PDF khổ A4"}
                   </p>
                   <p className="mt-1 text-xs leading-relaxed opacity-75">
                     {item === "PNG"
-                      ? "Ảnh 2400x1350 phù hợp chia sẻ social và slide."
+                      ? "Ảnh 2400x1350 phù hợp chia sẻ mạng xã hội và trình chiếu."
                       : "PDF A4 sẵn sàng lưu trữ và in ấn."}
                   </p>
                 </button>
@@ -184,13 +197,13 @@ export function ExportDialog({ pin, open, onOpenChange }: ExportDialogProps) {
             <div className="mt-6 space-y-4 rounded-[24px] border border-white/80 bg-white/80 p-5">
               <div className="flex items-center justify-between gap-4">
                 <Label htmlFor="include-qr" className="text-sm font-bold text-slate-800">
-                  Nhúng QR vào export
+                  Nhúng QR vào tệp xuất
                 </Label>
                 <Switch id="include-qr" checked={includeQr} onCheckedChange={setIncludeQr} />
               </div>
               <div className="flex items-center justify-between gap-4">
                 <Label htmlFor="share-link" className="text-sm font-bold text-slate-800">
-                  Tạo public share link có chữ ký
+                  Tạo liên kết chia sẻ công khai có chữ ký
                 </Label>
                 <Switch id="share-link" checked={createShareLink} onCheckedChange={setCreateShareLink} />
               </div>
@@ -198,7 +211,7 @@ export function ExportDialog({ pin, open, onOpenChange }: ExportDialogProps) {
 
             {!isPublished && (
               <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-800">
-                Ghim này chưa ở trạng thái APPROVED nên backend sẽ từ chối export.
+                Ghim này chưa được duyệt nên hệ thống sẽ từ chối xuất.
               </div>
             )}
 
@@ -209,7 +222,7 @@ export function ExportDialog({ pin, open, onOpenChange }: ExportDialogProps) {
               className="mt-6 h-12 w-full rounded-2xl"
             >
               {exportPinMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Tạo export
+              Tạo tệp xuất
             </Button>
           </section>
 
@@ -233,14 +246,14 @@ export function ExportDialog({ pin, open, onOpenChange }: ExportDialogProps) {
                     ) : (
                       <Download className="mr-2 h-4 w-4" />
                     )}
-                    Download
+                    Tải xuống
                   </Button>
                 </div>
 
                 <div className="rounded-[28px] border border-emerald-100 bg-emerald-50/50 p-5">
                   <div className="flex items-center gap-2 text-sm font-black text-emerald-900">
                     <QrCode className="h-4 w-4" />
-                    QR payload
+                    Nội dung QR
                   </div>
                   <div className="mt-4 flex justify-center">
                     <PixelQrCode code={result.qrPayload} className="bg-white p-3 shadow-sm" />
@@ -258,16 +271,16 @@ export function ExportDialog({ pin, open, onOpenChange }: ExportDialogProps) {
                     <div className="grid grid-cols-2 gap-2">
                       <Button type="button" variant="outline" onClick={() => void handleCopy()}>
                         <Copy className="mr-2 h-4 w-4" />
-                        Copy
+                        Sao chép
                       </Button>
                       <Button type="button" variant="outline" onClick={() => void handleShare()}>
                         <Share2 className="mr-2 h-4 w-4" />
-                        Share
+                        Chia sẻ
                       </Button>
                     </div>
                     <Button asChild type="button" variant="ghost" className="w-full">
                       <a href={result.publicShareUrl} target="_blank" rel="noreferrer">
-                        Mở public link
+                        Mở liên kết công khai
                         <ExternalLink className="ml-2 h-4 w-4" />
                       </a>
                     </Button>
@@ -278,10 +291,10 @@ export function ExportDialog({ pin, open, onOpenChange }: ExportDialogProps) {
               <div className="mt-5 rounded-[28px] border border-dashed border-slate-200 p-8 text-center">
                 <QrCode className="mx-auto h-10 w-10 text-slate-300" />
                 <p className="mt-4 text-sm font-bold text-slate-700">
-                  Chưa có artifact
+                  Chưa có tệp xuất
                 </p>
                 <p className="mt-2 text-xs leading-relaxed text-slate-500">
-                  Chọn định dạng và bấm tạo export để backend render file thật.
+                  Chọn định dạng và bấm tạo tệp xuất để hệ thống render tệp thật.
                 </p>
               </div>
             )}

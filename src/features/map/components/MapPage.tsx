@@ -1,10 +1,12 @@
 ﻿"use client";
 
-import { useState, type FormEvent, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { Share2, MapPin, Star, GraduationCap, Compass, HelpCircle, Heart, PlusCircle, X, QrCode, Sparkles, Users, Network } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { AppImage } from "@/shared/components/AppImage";
 import type { MapCycle, MapIsland, MapProvince, PinDraft, Scholar } from "@/types/app";
+import { IslandComponent } from "@/features/map/components/IslandComponent";
 import { MapSearch } from "@/features/map/components/MapSearch";
 
 interface MapPageProps {
@@ -59,7 +61,7 @@ const PROVINCES_COORDINATES: Record<string, { x: number; y: number }> = {
   "Trà Vinh": { x: 170, y: 605 },
   "Kiên Giang": { x: 130, y: 595 },
   "Hậu Giang": { x: 145, y: 605 },
-  "Sóc TrĒng": { x: 160, y: 615 },
+  "Sóc Trăng": { x: 160, y: 615 },
   "Bạc Liêu": { x: 140, y: 625 },
   "Cà Mau": { x: 120, y: 640 },
 };
@@ -88,6 +90,8 @@ const staggerItemVariants = {
   },
 } as const;
 
+const MAX_PIN_NOTE_LENGTH = 150;
+
 export function MapPage({
   scholars,
   provinces = [],
@@ -104,10 +108,12 @@ export function MapPage({
   const [selectedProvince, setSelectedProvince] = useState<string>("Tất cả");
   const [selectedMajor, setSelectedMajor] = useState<string>("Tất cả");
   const [activeScholar, setActiveScholar] = useState<Scholar | null>(null);
+  const [selectedIslandId, setSelectedIslandId] = useState<string>("");
   const [showConnections, setShowConnections] = useState(true);
   const [showAddPinDialog, setShowAddPinDialog] = useState(false);
   const [copiedUrl, setCopiedUrl] = useState(false);
   const [showShareQR, setShowShareQR] = useState<string | null>(null);
+  const [focusedScholarId, setFocusedScholarId] = useState<string | null>(null);
   const shouldReduceMotion = useReducedMotion();
 
   const [formName, setFormName] = useState("");
@@ -116,9 +122,10 @@ export function MapPage({
   const [formMajor, setFormMajor] = useState("");
   const [formInterest, setFormInterest] = useState("");
   const [formIntro, setFormIntro] = useState("");
-  const [formDirection, setFormDirection] = useState("");
+  const [pinNoteError, setPinNoteError] = useState<string | null>(null);
   const [formEmail, setFormEmail] = useState("");
   const [isSubmittingPin, setIsSubmittingPin] = useState(false);
+  const pinNoteRef = useRef<HTMLTextAreaElement | null>(null);
 
   const uniqueProvinces = [
     "Tất cả",
@@ -126,7 +133,7 @@ export function MapPage({
   ];
   const uniqueMajors = [
     "Tất cả",
-    ...Array.from(new Set(scholars.map((s) => s.desiredMajor))),
+    ...Array.from(new Set([...islands.map((island) => island.name), ...scholars.map((s) => s.desiredMajor)])),
   ];
 
   const filteredScholars = scholars.filter((scholar) => {
@@ -145,6 +152,33 @@ export function MapPage({
     filteredScholars.map((scholar) => scholar.province),
   ).size;
   const verifiedCount = scholars.filter((scholar) => scholar.badge).length;
+  const islandExperience = islands.slice(0, 6);
+  const selectedIsland =
+    islandExperience.find((island) => island.id === selectedIslandId) ?? null;
+  const canSubmitPin =
+    Boolean(selectedIsland) &&
+    formIntro.trim().length > 0 &&
+    formIntro.length <= MAX_PIN_NOTE_LENGTH &&
+    !isSubmittingPin;
+  const selectedIslandScholars = selectedIsland
+    ? scholars.filter((scholar) => scholar.desiredMajor === selectedIsland.name)
+    : [];
+  const recentIslandPin = selectedIslandScholars[0] ?? null;
+  const pinSubmitBlockReason = !selectedIsland
+    ? "Vui lòng chọn một đảo trước khi xác nhận ghim"
+    : !formIntro.trim()
+      ? "Vui lòng nhập ghi chú ghim trước khi xác nhận"
+      : undefined;
+
+  useEffect(() => {
+    const textarea = pinNoteRef.current;
+    if (!textarea) {
+      return;
+    }
+
+    textarea.style.height = "auto";
+    textarea.style.height = `${textarea.scrollHeight}px`;
+  }, [formIntro, showAddPinDialog]);
 
   const connectionLines: Array<{
     from: { x: number; y: number };
@@ -198,11 +232,23 @@ export function MapPage({
     }
 
     const province = provinces.find((item) => item.name === formProvince) ?? provinces[0];
-    const island = islands[0];
+    const island = selectedIsland;
     const cycle = cycles.find((item) => item.status === "ACTIVE") ?? cycles[0];
 
     if (!province || !island || !cycle) {
-      alert("Dữ liệu tỉnh/thành, đảo hoặc khóa chưa sẵn sàng từ backend.");
+      alert("Dữ liệu tỉnh/thành, đảo hoặc khóa chưa sẵn sàng từ hệ thống.");
+      return;
+    }
+
+    if (!formIntro.trim()) {
+      setPinNoteError("Vui lòng viết ghi chú ngắn cho ghim của bạn.");
+      pinNoteRef.current?.focus();
+      return;
+    }
+
+    if (formIntro.length > MAX_PIN_NOTE_LENGTH) {
+      setPinNoteError(`Ghi chú không được vượt quá ${MAX_PIN_NOTE_LENGTH} ký tự.`);
+      pinNoteRef.current?.focus();
       return;
     }
 
@@ -212,15 +258,12 @@ export function MapPage({
         provinceId: province.id,
         islandId: island.id,
         cycleId: cycle.id,
-        note:
-          formIntro ||
-          formDirection ||
-          formInterest ||
-          "Sẵn sàng kết nối với mọi người trong cộng đồng Tinh Hoa.",
+        note: formIntro.trim(),
         positionX: "50",
         positionY: "50",
       });
       setShowAddPinDialog(false);
+      setPinNoteError(null);
     } catch (error) {
       alert(error instanceof Error ? error.message : "Không thể tạo ghim lúc này.");
     } finally {
@@ -232,13 +275,42 @@ export function MapPage({
     setFormMajor("");
     setFormInterest("");
     setFormIntro("");
-    setFormDirection("");
+    setPinNoteError(null);
     setFormEmail("");
   };
 
   const handleSelectScholar = (scholar: Scholar) => {
     setActiveScholar(scholar);
     onSelectScholar?.(scholar);
+  };
+
+  const activateScholarNode = (scholar: Scholar) => {
+    handleSelectScholar(scholar);
+  };
+
+  const handleScholarNodeClick = (scholar: Scholar, event: MouseEvent<SVGGElement>) => {
+    event.stopPropagation();
+    activateScholarNode(scholar);
+  };
+
+  const handleScholarNodeKeyDown = (scholar: Scholar, event: KeyboardEvent<SVGGElement>) => {
+    if (event.key !== "Enter" && event.key !== " ") {
+      return;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+    activateScholarNode(scholar);
+  };
+
+  const handleSelectIsland = (island: MapIsland) => {
+    setSelectedIslandId(island.id);
+    setSelectedMajor(island.name);
+  };
+
+  const closePinDialog = () => {
+    setShowAddPinDialog(false);
+    setPinNoteError(null);
   };
 
   return (
@@ -310,6 +382,226 @@ export function MapPage({
         </div>
       )}
 
+      <motion.section
+        initial={shouldReduceMotion ? false : { opacity: 0, y: 24 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={shouldReduceMotion ? undefined : { ...revealTransition, delay: 0.08 }}
+        className="overflow-hidden rounded-[36px] border border-emerald-100 bg-[radial-gradient(circle_at_top_left,#fff7dd_0%,#ecfdf5_42%,#ffffff_100%)] p-5 shadow-sm md:p-7"
+      >
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+          <div className="max-w-3xl space-y-3">
+            <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white/85 px-3 py-1 text-[11px] font-black uppercase tracking-[0.24em] text-emerald-800 shadow-sm">
+              <Sparkles className="h-3.5 w-3.5" />
+              Quần đảo Tinh Hoa
+            </span>
+            <div>
+              <h3 className="text-2xl font-black tracking-tight text-slate-950 md:text-4xl">
+                Chọn một trong 6 hòn đảo để thả ghim của bạn
+              </h3>
+              <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-600 md:text-base">
+                Mỗi đảo đại diện cho một nhóm sở thích và năng lượng riêng. Nhấn vào đảo để lọc cộng đồng cùng tần số, rồi gửi một ghi chú ngắn tối đa 150 ký tự.
+              </p>
+            </div>
+          </div>
+
+          <div className="rounded-[26px] border border-white/80 bg-white/85 p-4 shadow-sm">
+            <p className="text-[11px] font-black uppercase tracking-[0.2em] text-slate-400">
+              Đảo đang chọn
+            </p>
+            <p className="mt-2 text-lg font-black text-slate-950">
+              {selectedIsland?.name ?? "Chưa chọn đảo"}
+            </p>
+            {!selectedIsland && (
+              <p className="mt-1 max-w-[220px] text-xs font-semibold leading-relaxed text-amber-700">
+                Hãy chọn một đảo bên dưới trước khi tạo ghim.
+              </p>
+            )}
+            <Button
+              type="button"
+              disabled={!selectedIsland}
+              onClick={() => setShowAddPinDialog(true)}
+              className="mt-4 rounded-2xl bg-[#014D2D] px-5 font-bold hover:bg-[#0A5C36]"
+            >
+              <PlusCircle className="mr-2 h-4 w-4" />
+              Đặt dấu ấn
+            </Button>
+          </div>
+        </div>
+
+        <motion.div
+          variants={shouldReduceMotion ? undefined : staggerContainerVariants}
+          initial={shouldReduceMotion ? undefined : "hidden"}
+          animate={shouldReduceMotion ? undefined : "visible"}
+          className="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"
+        >
+          {islandExperience.map((island) => {
+            const islandScholarCount = scholars.filter((scholar) => scholar.desiredMajor === island.name).length;
+            return (
+              <motion.div key={island.id} variants={shouldReduceMotion ? undefined : staggerItemVariants}>
+                <IslandComponent
+                  island={island}
+                  scholarCount={islandScholarCount}
+                  pinCount={islandScholarCount}
+                  isActive={selectedIsland?.id === island.id}
+                  onSelect={handleSelectIsland}
+                />
+              </motion.div>
+            );
+          })}
+        </motion.div>
+
+        {!isLoading && islandExperience.length === 0 && (
+          <div className="mt-6 rounded-[28px] border border-dashed border-amber-200 bg-amber-50 px-5 py-4 text-sm font-semibold text-amber-800">
+            Chưa tải được dữ liệu 6 đảo từ hệ thống. Vui lòng thử lại sau.
+          </div>
+        )}
+
+        <AnimatePresence mode="wait">
+          {selectedIsland && (
+            <motion.div
+              key={selectedIsland.id}
+              initial={shouldReduceMotion ? false : { opacity: 0, y: 28, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={shouldReduceMotion ? undefined : { opacity: 0, y: -18, scale: 0.98 }}
+              transition={shouldReduceMotion ? undefined : { type: "spring", stiffness: 240, damping: 24 }}
+              className="mt-7 overflow-hidden rounded-[34px] border border-white/80 bg-white/90 shadow-xl shadow-emerald-950/5 backdrop-blur"
+            >
+              <div className="grid gap-0 lg:grid-cols-[1.05fr_0.95fr]">
+                <div
+                  className="relative overflow-hidden p-6 text-white md:p-8"
+                  style={{
+                    background: `linear-gradient(135deg, ${selectedIsland.primaryColorHex}, ${selectedIsland.secondaryColorHex})`,
+                  }}
+                >
+                  <motion.div
+                    aria-hidden="true"
+                    animate={
+                      shouldReduceMotion
+                        ? undefined
+                        : { x: [0, 18, 0], y: [0, -14, 0], scale: [1, 1.08, 1] }
+                    }
+                    transition={shouldReduceMotion ? undefined : { duration: 9, repeat: Infinity, ease: "easeInOut" }}
+                    className="absolute -right-14 -top-16 h-44 w-44 rounded-full bg-white/20 blur-3xl"
+                  />
+                  <motion.div
+                    aria-hidden="true"
+                    animate={
+                      shouldReduceMotion
+                        ? undefined
+                        : { x: [0, -14, 0], y: [0, 10, 0], scale: [1, 1.05, 1] }
+                    }
+                    transition={shouldReduceMotion ? undefined : { duration: 11, repeat: Infinity, ease: "easeInOut", delay: 0.4 }}
+                    className="absolute -bottom-20 left-12 h-56 w-56 rounded-full bg-black/15 blur-3xl"
+                  />
+
+                  <div className="relative space-y-5">
+                    <span className="inline-flex rounded-full bg-white/18 px-3 py-1 text-[11px] font-black uppercase tracking-[0.22em] backdrop-blur">
+                      Đảo đang khám phá
+                    </span>
+                    <div>
+                      <h4 className="text-3xl font-black tracking-tight md:text-5xl">
+                        {selectedIsland.name}
+                      </h4>
+                      <p className="mt-3 max-w-xl text-sm font-semibold leading-relaxed text-white/90 md:text-base">
+                        {selectedIsland.description}
+                      </p>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3 sm:max-w-md">
+                      <motion.div
+                        initial={shouldReduceMotion ? false : { opacity: 0, x: -12 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={shouldReduceMotion ? undefined : { delay: 0.08 }}
+                        className="rounded-[24px] border border-white/20 bg-white/16 p-4 backdrop-blur"
+                      >
+                        <p className="text-[11px] font-black uppercase tracking-[0.2em] text-white/75">
+                          Học giả
+                        </p>
+                        <p className="mt-2 text-3xl font-black">{selectedIslandScholars.length}</p>
+                      </motion.div>
+                      <motion.div
+                        initial={shouldReduceMotion ? false : { opacity: 0, x: 12 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={shouldReduceMotion ? undefined : { delay: 0.12 }}
+                        className="rounded-[24px] border border-white/20 bg-white/16 p-4 backdrop-blur"
+                      >
+                        <p className="text-[11px] font-black uppercase tracking-[0.2em] text-white/75">
+                          Ghim
+                        </p>
+                        <p className="mt-2 text-3xl font-black">{selectedIslandScholars.length}</p>
+                      </motion.div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-5 p-6 md:p-8">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                    <div>
+                      <p className="text-xs font-black uppercase tracking-[0.22em] text-slate-400">
+                        Ghim gần đây
+                      </p>
+                      <h5 className="mt-2 text-2xl font-black tracking-tight text-slate-950">
+                        {recentIslandPin ? "Một dấu ấn mới từ cộng đồng" : "Chưa có ghim nào trên đảo này"}
+                      </h5>
+                    </div>
+                    <span className="inline-flex w-fit rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700">
+                      {selectedIsland.theme}
+                    </span>
+                  </div>
+
+                  {recentIslandPin ? (
+                    <motion.article
+                      initial={shouldReduceMotion ? false : { opacity: 0, x: 24 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={shouldReduceMotion ? undefined : { ...revealTransition, delay: 0.1 }}
+                      className="rounded-[28px] border border-slate-100 bg-slate-50 p-5"
+                    >
+                      <div className="flex items-start gap-4">
+                        <AppImage
+                          src={recentIslandPin.avatar}
+                          alt={recentIslandPin.name}
+                          width={64}
+                          height={64}
+                          referrerPolicy="no-referrer"
+                          className="h-16 w-16 rounded-2xl object-cover ring-4 ring-white"
+                        />
+                        <div className="min-w-0">
+                          <p className="text-lg font-black text-slate-950">{recentIslandPin.name}</p>
+                          <p className="mt-1 text-xs font-bold uppercase tracking-[0.18em] text-slate-400">
+                            {recentIslandPin.province}
+                          </p>
+                          <p className="mt-3 text-sm leading-relaxed text-slate-600">
+                            “{recentIslandPin.intro}”
+                          </p>
+                        </div>
+                      </div>
+                    </motion.article>
+                  ) : (
+                    <motion.div
+                      initial={shouldReduceMotion ? false : { opacity: 0, x: 24 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={shouldReduceMotion ? undefined : { ...revealTransition, delay: 0.1 }}
+                      className="rounded-[28px] border border-dashed border-slate-200 bg-slate-50 p-6 text-sm leading-relaxed text-slate-500"
+                    >
+                      Hãy là người đầu tiên đặt một dấu ấn lên {selectedIsland.name}. Một ghi chú ngắn cũng đủ để người cùng tần số tìm thấy bạn.
+                    </motion.div>
+                  )}
+
+                  <Button
+                    type="button"
+                    onClick={() => setShowAddPinDialog(true)}
+                    className="h-12 w-full rounded-2xl bg-[#014D2D] font-black hover:bg-[#0A5C36] sm:w-auto sm:px-6"
+                  >
+                    <PlusCircle className="mr-2 h-4 w-4" />
+                    Đặt dấu ấn
+                  </Button>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </motion.section>
+
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
         <aside className="space-y-6 xl:col-span-4">
           <div className="xl:sticky xl:top-24 space-y-6">
@@ -330,6 +622,7 @@ export function MapPage({
                 setSearchQuery("");
                 setSelectedProvince("Tất cả");
                 setSelectedMajor("Tất cả");
+                setSelectedIslandId("");
                 setShowConnections(true);
               }}
               onSearchChange={setSearchQuery}
@@ -361,8 +654,11 @@ export function MapPage({
                         )}
                       </div>
                       <button
+                        type="button"
                         onClick={() => setActiveScholar(null)}
-                        className="rounded-full p-2 text-gray-400 transition-colors hover:bg-gray-50 hover:text-gray-700"
+                        aria-label="Đóng bảng học giả"
+                        title="Đóng bảng học giả"
+                        className="inline-flex h-11 w-11 items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-gray-50 hover:text-gray-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-100"
                       >
                         <X className="h-4 w-4" />
                       </button>
@@ -463,8 +759,10 @@ export function MapPage({
                         </span>
                       </button>
                       <button
+                        type="button"
                         onClick={() => setShowShareQR(activeScholar.id)}
-                        className="rounded-2xl bg-slate-100 p-3 text-slate-700 transition-colors hover:bg-slate-200"
+                        aria-label={`Hiện mã QR cho ${activeScholar.name}`}
+                        className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-100 text-slate-700 transition-colors hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-100"
                         title="Hiện mã QR"
                       >
                         <QrCode className="h-5 w-5" />
@@ -513,7 +811,7 @@ export function MapPage({
                 </span>
                 <span className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-3 py-1.5 font-semibold text-gray-700">
                   <span className="inline-block h-2.5 w-2.5 rounded-full bg-amber-400" />
-                  Verified node
+                  Điểm đã xác minh
                 </span>
               </div>
             </div>
@@ -526,15 +824,15 @@ export function MapPage({
               <motion.div variants={shouldReduceMotion ? undefined : staggerContainerVariants} initial={shouldReduceMotion ? undefined : "hidden"} animate={shouldReduceMotion ? undefined : "visible"} className="relative z-20 mb-5 grid grid-cols-1 gap-3 md:grid-cols-3">
                 <motion.div variants={shouldReduceMotion ? undefined : staggerItemVariants} className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3 backdrop-blur-sm">
                   <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-gray-400">
-                    Current scope
+                    Phạm vi hiện tại
                   </p>
                   <p className="mt-2 text-sm font-semibold text-white">
-                    {filteredScholars.length} scholars visible
+                    {filteredScholars.length} học giả đang hiển thị
                   </p>
                 </motion.div>
                 <motion.div variants={shouldReduceMotion ? undefined : staggerItemVariants} className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3 backdrop-blur-sm">
                   <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-gray-400">
-                    Network mode
+                    Chế độ kết nối
                   </p>
                   <p className="mt-2 text-sm font-semibold text-white">
                     {showConnections ? "Đang hiển thị kết nối" : "Đang ẩn kết nối"}
@@ -637,20 +935,43 @@ export function MapPage({
                     if (!coords) return null;
                     const isSelected = activeScholar?.id === scholar.id;
                     const isVerified = scholar.badge;
+                    const isFocused = focusedScholarId === scholar.id;
                     return (
                       <motion.g
                         key={scholar.id}
+                        role="button"
+                        tabIndex={0}
+                        aria-label={`Mở hồ sơ học giả ${scholar.name} tại ${scholar.province}`}
                         initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.7 }}
                         animate={{ opacity: 1, scale: 1 }}
                         transition={shouldReduceMotion ? undefined : { ...revealTransition, delay: 0.25 + idx * 0.025 }}
                         whileHover={shouldReduceMotion ? undefined : { scale: 1.08 }}
                         transform={`translate(${coords.x}, ${coords.y})`}
-                        className="group cursor-pointer"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleSelectScholar(scholar);
-                        }}
+                        className="group cursor-pointer outline-none"
+                        onBlur={() => setFocusedScholarId(null)}
+                        onClick={(event) => handleScholarNodeClick(scholar, event)}
+                        onFocus={() => setFocusedScholarId(scholar.id)}
+                        onKeyDown={(event) => handleScholarNodeKeyDown(scholar, event)}
                       >
+                        <title>{`Mở hồ sơ học giả ${scholar.name} tại ${scholar.province}`}</title>
+                        <motion.circle
+                          aria-hidden="true"
+                          animate={
+                            shouldReduceMotion
+                              ? undefined
+                              : isFocused
+                                ? { r: [15, 18, 15], opacity: [0.8, 1, 0.8] }
+                                : { opacity: 0 }
+                          }
+                          transition={shouldReduceMotion ? undefined : { duration: 1.4, repeat: isFocused ? Infinity : 0, ease: "easeInOut" }}
+                          r={isSelected ? "21" : "15"}
+                          fill="none"
+                          stroke="#FFFFFF"
+                          strokeDasharray="3 3"
+                          strokeWidth="2"
+                          opacity={isFocused ? 1 : 0}
+                          className="pointer-events-none"
+                        />
                         <motion.circle
                           animate={
                             shouldReduceMotion
@@ -766,8 +1087,11 @@ export function MapPage({
             className="relative w-full max-w-sm rounded-[30px] bg-white p-8 text-center shadow-2xl"
           >
             <button
+              type="button"
               onClick={() => setShowShareQR(null)}
-              className="absolute right-4 top-4 rounded-full p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600"
+              aria-label="Đóng mã QR"
+              title="Đóng mã QR"
+              className="absolute right-4 top-4 inline-flex h-11 w-11 items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-100"
             >
               <X className="h-5 w-5" />
             </button>
@@ -800,11 +1124,14 @@ export function MapPage({
           <motion.div
             initial={{ scale: 0.95, opacity: 0, y: 10 }}
             animate={{ scale: 1, opacity: 1, y: 0 }}
-            className="relative my-8 w-full max-w-lg rounded-[30px] bg-white p-6 shadow-2xl"
+            className="relative my-8 max-h-[calc(100vh-2rem)] w-full max-w-2xl overflow-y-auto rounded-[30px] bg-white p-5 shadow-2xl sm:p-6"
           >
             <button
-              onClick={() => setShowAddPinDialog(false)}
-              className="absolute right-4 top-4 rounded-full p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600"
+              type="button"
+              onClick={closePinDialog}
+              aria-label="Đóng hộp tạo ghim"
+              title="Đóng hộp tạo ghim"
+              className="absolute right-4 top-4 inline-flex h-11 w-11 items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-100"
             >
               <X className="h-5 w-5" />
             </button>
@@ -852,7 +1179,7 @@ export function MapPage({
                 ))}
               </div>
 
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                 <div className="space-y-1.5">
                   <label className="block text-xs font-semibold uppercase tracking-wider text-gray-500">
                     Tỉnh/Thành *
@@ -870,6 +1197,35 @@ export function MapPage({
                         </option>
                       ))}
                   </select>
+                </div>
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-gray-500">
+                    Hòn đảo *
+                  </label>
+                  <select
+                    aria-describedby="pin-island-help"
+                    aria-invalid={!selectedIsland}
+                    className="w-full rounded-2xl border border-gray-200 px-4 py-3 text-sm focus:border-[#014D2D] focus:outline-none"
+                    value={selectedIsland?.id ?? ""}
+                    onChange={(e) => {
+                      const nextIsland = islandExperience.find((island) => island.id === e.target.value);
+                      if (nextIsland) {
+                        handleSelectIsland(nextIsland);
+                      }
+                    }}
+                  >
+                    <option value="" disabled>
+                      Chọn 1 trong 6 đảo
+                    </option>
+                    {islandExperience.map((island) => (
+                      <option key={island.id} value={island.id}>
+                        {island.name}
+                      </option>
+                    ))}
+                  </select>
+                  <p id="pin-island-help" className="text-[11px] font-semibold text-amber-700">
+                    Bắt buộc chọn đảo trước khi xác nhận ghim.
+                  </p>
                 </div>
                 <div className="space-y-1.5">
                   <label className="block text-xs font-semibold uppercase tracking-wider text-gray-500">
@@ -914,19 +1270,65 @@ export function MapPage({
                 </div>
               </div>
 
+              <div className="space-y-1.5">
+                <label htmlFor="pin-note" className="block text-xs font-semibold uppercase tracking-wider text-gray-500">
+                  Ghi chú ghim *
+                </label>
+                <textarea
+                  id="pin-note"
+                  ref={pinNoteRef}
+                  required
+                  maxLength={MAX_PIN_NOTE_LENGTH}
+                  rows={3}
+                  aria-describedby="pin-note-help pin-note-counter pin-note-error"
+                  aria-invalid={Boolean(pinNoteError)}
+                  placeholder="Ví dụ: Mình mê AI, thích làm video và muốn tìm đồng đội cùng xây dự án xanh."
+                  className={`min-h-28 w-full resize-none overflow-hidden rounded-[24px] border px-4 py-3 text-sm leading-relaxed transition-colors focus:outline-none ${
+                    pinNoteError
+                      ? "border-rose-300 bg-rose-50/60 focus:border-rose-400"
+                      : "border-gray-200 focus:border-[#014D2D]"
+                  }`}
+                  value={formIntro}
+                  onChange={(e) => {
+                    setFormIntro(e.target.value);
+                    if (pinNoteError && e.target.value.trim()) {
+                      setPinNoteError(null);
+                    }
+                  }}
+                />
+                <div className="flex flex-col gap-1 text-[11px] text-gray-400 sm:flex-row sm:items-center sm:justify-between">
+                  <span id="pin-note-help">Tối đa 150 ký tự để hiển thị đẹp trong pop-up.</span>
+                  <span
+                    id="pin-note-counter"
+                    aria-live="polite"
+                    className={formIntro.length >= 140 ? "font-bold text-amber-600" : ""}
+                  >
+                    {formIntro.length}/{MAX_PIN_NOTE_LENGTH}
+                  </span>
+                </div>
+                <p
+                  id="pin-note-error"
+                  className={`text-xs font-semibold ${pinNoteError ? "text-rose-600" : "sr-only"}`}
+                >
+                  {pinNoteError ?? "Ghi chú ghim hợp lệ."}
+                </p>
+              </div>
+
               <div className="border-t border-gray-100 pt-4">
                 <div className="flex flex-wrap justify-end gap-3">
                   <button
                     type="button"
-                    onClick={() => setShowAddPinDialog(false)}
+                    onClick={closePinDialog}
                     className="rounded-2xl border border-gray-200 px-5 py-3 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-50"
                   >
                     Hủy
                   </button>
                   <button
                     type="submit"
-                    disabled={isSubmittingPin}
-                    className="rounded-2xl bg-[#014D2D] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#0A5C36]"
+                    disabled={!canSubmitPin}
+                    aria-disabled={!canSubmitPin}
+                    title={pinSubmitBlockReason}
+                    className="rounded-2xl bg-[#014D2D] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#0A5C36] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
                   >
                     {isSubmittingPin ? "Đang gửi..." : "Xác nhận ghim"}
                   </button>
@@ -939,9 +1341,3 @@ export function MapPage({
     </div>
   );
 }
-
-
-
-
-
-

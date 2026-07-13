@@ -113,7 +113,7 @@ function getErrorMessage(error: unknown) {
 
 export function AdminEventApiPage() {
   return (
-    <AdminAccessGuard allowedRoles={["ADMIN", "ORGANIZER"]}>
+    <AdminAccessGuard allowedRoles={["ADMIN"]}>
       <AdminEventWorkspace />
     </AdminAccessGuard>
   );
@@ -188,21 +188,21 @@ function AdminEventWorkspace() {
         ? await updateMutation.mutateAsync({ eventId: selectedEvent.id, payload: normalizedDraft })
         : await createMutation.mutateAsync(normalizedDraft);
       setSelectedEventId(saved.id);
-      toast.success(selectedEvent ? "Da cap nhat su kien." : "Da tao su kien moi.");
+      toast.success(selectedEvent ? "Đã cập nhật sự kiện." : "Đã tạo sự kiện mới.");
     } catch (error) {
       toast.error(getErrorMessage(error));
     }
   };
 
   const handleDelete = async () => {
-    if (!selectedEvent || !window.confirm(`Xoa su kien "${selectedEvent.title}"?`)) {
+    if (!selectedEvent || !window.confirm(`Xóa sự kiện "${selectedEvent.title}"?`)) {
       return;
     }
     try {
       await deleteMutation.mutateAsync(selectedEvent.id);
       setSelectedEventId(null);
       setDraft(createBlankDraft());
-      toast.success("Da xoa su kien.");
+      toast.success("Đã xóa sự kiện.");
     } catch (error) {
       toast.error(getErrorMessage(error));
     }
@@ -213,7 +213,7 @@ function AdminEventWorkspace() {
       await checkInMutation.mutateAsync({ qrToken, note: checkInNote });
       setQrToken("");
       setCheckInNote("");
-      toast.success("Check-in QR thanh cong.");
+      toast.success("Check-in QR thành công.");
     } catch (error) {
       toast.error(getErrorMessage(error));
     }
@@ -224,13 +224,13 @@ function AdminEventWorkspace() {
       <section className="rounded-[34px] border border-emerald-100 bg-[radial-gradient(circle_at_top_left,#ecfdf5_0%,#fffaf0_45%,#ffffff_100%)] p-6 shadow-sm md:p-8">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <Badge variant="success" className="uppercase tracking-[0.22em]">Admin Events</Badge>
-            <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-gray-950 md:text-4xl">Event command workspace</h1>
+            <Badge variant="success" className="uppercase tracking-[0.22em]">Quản trị sự kiện</Badge>
+            <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-gray-950 md:text-4xl">Không gian điều phối sự kiện</h1>
             <p className="mt-2 max-w-3xl text-sm leading-relaxed text-gray-600">
-              Quan ly CRUD, capacity, agenda, speakers, gallery, registration, QR check-in va attendance.
+              Quản lý CRUD, sức chứa, lịch trình, diễn giả, thư viện ảnh, đăng ký, QR check-in và điểm danh.
             </p>
           </div>
-          <Button onClick={handleCreateNew} className="rounded-2xl bg-[#014D2D]">Tao su kien moi</Button>
+          <Button onClick={handleCreateNew} className="rounded-2xl bg-[#014D2D]">Tạo sự kiện mới</Button>
         </div>
       </section>
 
@@ -240,7 +240,7 @@ function AdminEventWorkspace() {
             <CardContent className="p-4">
               <div className="relative">
                 <Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
-                <Input value={keyword} onChange={(event) => setKeyword(event.target.value)} placeholder="Tim su kien" className="rounded-2xl pl-9" />
+                <Input value={keyword} onChange={(event) => setKeyword(event.target.value)} placeholder="Tìm sự kiện" className="rounded-2xl pl-9" />
               </div>
             </CardContent>
           </Card>
@@ -274,71 +274,71 @@ function AdminEventWorkspace() {
         <section className="space-y-6">
           <Card className="rounded-[28px] border-gray-100">
             <CardHeader className="flex-row items-center justify-between">
-              <CardTitle>{selectedEvent ? "Chinh sua su kien" : "Tao su kien"}</CardTitle>
+              <CardTitle>{selectedEvent ? "Chỉnh sửa sự kiện" : "Tạo sự kiện"}</CardTitle>
               <div className="flex gap-2">
                 {selectedEvent && (
                   <Button variant="destructive" onClick={handleDelete} className="rounded-2xl">
-                    <Trash2 className="h-4 w-4" /> Xoa
+                    <Trash2 className="h-4 w-4" /> Xóa
                   </Button>
                 )}
                 <Button onClick={handleSave} className="rounded-2xl bg-[#014D2D]" disabled={createMutation.isPending || updateMutation.isPending}>
-                  <Save className="h-4 w-4" /> Luu
+                  <Save className="h-4 w-4" /> Lưu
                 </Button>
               </div>
             </CardHeader>
             <CardContent className="grid gap-4 md:grid-cols-2">
-              <Field label="Tieu de" value={draft.title} onChange={(value) => setDraft((current) => ({ ...current, title: value }))} />
+              <Field label="Tiêu đề" value={draft.title} onChange={(value) => setDraft((current) => ({ ...current, title: value }))} />
               <Field label="Slug" value={draft.slug ?? ""} onChange={(value) => setDraft((current) => ({ ...current, slug: value }))} />
               <div className="space-y-1.5 md:col-span-2">
-                <label className="text-xs font-bold uppercase tracking-[0.18em] text-gray-400">Mo ta</label>
+                <label className="text-xs font-bold uppercase tracking-[0.18em] text-gray-400">Mô tả</label>
                 <textarea value={draft.description} onChange={(event) => setDraft((current) => ({ ...current, description: event.target.value }))} rows={4} className="w-full rounded-2xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-[#014D2D]" />
               </div>
-              <Field label="Anh bia URL" value={draft.coverImageUrl ?? ""} onChange={(value) => setDraft((current) => ({ ...current, coverImageUrl: value }))} />
-              <Field label="Dia diem" value={draft.locationName} onChange={(value) => setDraft((current) => ({ ...current, locationName: value }))} />
-              <Field label="Dia chi" value={draft.locationAddress ?? ""} onChange={(value) => setDraft((current) => ({ ...current, locationAddress: value }))} />
-              <Field label="Capacity" type="number" value={String(draft.capacity)} onChange={(value) => setDraft((current) => ({ ...current, capacity: Number(value) || 1 }))} />
-              <DateField label="Bat dau" value={draft.startAt} onChange={(value) => setDraft((current) => ({ ...current, startAt: value }))} />
-              <DateField label="Ket thuc" value={draft.endAt} onChange={(value) => setDraft((current) => ({ ...current, endAt: value }))} />
-              <DateField label="Han dang ky" value={draft.registrationDeadline} onChange={(value) => setDraft((current) => ({ ...current, registrationDeadline: value }))} />
+              <Field label="Ảnh bìa URL" value={draft.coverImageUrl ?? ""} onChange={(value) => setDraft((current) => ({ ...current, coverImageUrl: value }))} />
+              <Field label="Địa điểm" value={draft.locationName} onChange={(value) => setDraft((current) => ({ ...current, locationName: value }))} />
+              <Field label="Địa chỉ" value={draft.locationAddress ?? ""} onChange={(value) => setDraft((current) => ({ ...current, locationAddress: value }))} />
+              <Field label="Sức chứa" type="number" value={String(draft.capacity)} onChange={(value) => setDraft((current) => ({ ...current, capacity: Number(value) || 1 }))} />
+              <DateField label="Bắt đầu" value={draft.startAt} onChange={(value) => setDraft((current) => ({ ...current, startAt: value }))} />
+              <DateField label="Kết thúc" value={draft.endAt} onChange={(value) => setDraft((current) => ({ ...current, endAt: value }))} />
+              <DateField label="Hạn đăng ký" value={draft.registrationDeadline} onChange={(value) => setDraft((current) => ({ ...current, registrationDeadline: value }))} />
               <div className="space-y-1.5">
-                <label className="text-xs font-bold uppercase tracking-[0.18em] text-gray-400">Trang thai</label>
+                <label className="text-xs font-bold uppercase tracking-[0.18em] text-gray-400">Trạng thái</label>
                 <select value={draft.status} onChange={(event) => setDraft((current) => ({ ...current, status: event.target.value as EventStatus }))} className="h-10 w-full rounded-2xl border border-gray-200 bg-white px-3 text-sm">
                   {STATUS_OPTIONS.map((status) => <option key={status} value={status}>{status}</option>)}
                 </select>
               </div>
-              <TextAreaBlock title="Speakers" helper="Moi dong: Ten | Chuc danh | Don vi" value={speakerLines} onChange={setSpeakerLines} />
-              <TextAreaBlock title="Gallery" helper="Moi dong: Image URL | Caption | Alt text" value={galleryLines} onChange={setGalleryLines} />
+              <TextAreaBlock title="Diễn giả" helper="Mỗi dòng: Tên | Chức danh | Đơn vị" value={speakerLines} onChange={setSpeakerLines} />
+              <TextAreaBlock title="Thư viện ảnh" helper="Mỗi dòng: URL ảnh | Chú thích | Văn bản thay thế" value={galleryLines} onChange={setGalleryLines} />
             </CardContent>
           </Card>
 
           <div className="grid gap-6 xl:grid-cols-2">
             <Card className="rounded-[28px] border-gray-100">
-              <CardHeader><CardTitle className="flex items-center gap-2"><QrCode className="h-5 w-5 text-emerald-700" /> QR Check-in</CardTitle></CardHeader>
+              <CardHeader><CardTitle className="flex items-center gap-2"><QrCode className="h-5 w-5 text-emerald-700" /> Điểm danh QR</CardTitle></CardHeader>
               <CardContent className="space-y-3">
-                <Input value={qrToken} onChange={(event) => setQrToken(event.target.value)} placeholder="Dan QR token tai day" className="rounded-2xl" />
-                <Input value={checkInNote} onChange={(event) => setCheckInNote(event.target.value)} placeholder="Ghi chu tuy chon" className="rounded-2xl" />
+                <Input value={qrToken} onChange={(event) => setQrToken(event.target.value)} placeholder="Dán QR token tại đây" className="rounded-2xl" />
+                <Input value={checkInNote} onChange={(event) => setCheckInNote(event.target.value)} placeholder="Ghi chú tùy chọn" className="rounded-2xl" />
                 <Button onClick={handleCheckIn} disabled={!qrToken.trim() || checkInMutation.isPending} className="w-full rounded-2xl bg-[#014D2D]">
-                  <CheckCircle2 className="h-4 w-4" /> Xac minh attendance
+                  <CheckCircle2 className="h-4 w-4" /> Xác minh điểm danh
                 </Button>
               </CardContent>
             </Card>
 
             <Card className="rounded-[28px] border-gray-100">
-              <CardHeader><CardTitle>Attendance</CardTitle></CardHeader>
+              <CardHeader><CardTitle>Danh sách điểm danh</CardTitle></CardHeader>
               <CardContent className="max-h-72 space-y-3 overflow-auto">
                 {attendanceQuery.data?.map((item) => (
                   <div key={item.id} className="rounded-2xl bg-emerald-50 p-3 text-sm">
                     <p className="font-bold text-gray-950">{item.scholarName}</p>
-                    <p className="text-gray-500">{new Date(item.checkedInAt).toLocaleString("vi-VN")} by {item.verifiedByEmail}</p>
+                    <p className="text-gray-500">{new Date(item.checkedInAt).toLocaleString("vi-VN")} bởi {item.verifiedByEmail}</p>
                   </div>
                 ))}
-                {attendanceQuery.data?.length === 0 && <p className="text-sm text-gray-500">Chua co attendance.</p>}
+                {attendanceQuery.data?.length === 0 && <p className="text-sm text-gray-500">Chưa có điểm danh.</p>}
               </CardContent>
             </Card>
           </div>
 
           <Card className="rounded-[28px] border-gray-100">
-            <CardHeader><CardTitle>Registrations</CardTitle></CardHeader>
+            <CardHeader><CardTitle>Đăng ký</CardTitle></CardHeader>
             <CardContent className="grid gap-3 md:grid-cols-2">
               {registrationsQuery.data?.map((registration) => (
                 <div key={registration.id} className="rounded-2xl border border-gray-100 bg-[#FAF9F6] p-4">
@@ -347,12 +347,12 @@ function AdminEventWorkspace() {
                       <p className="font-bold text-gray-950">{registration.scholarName}</p>
                       <p className="text-sm text-gray-500">{registration.scholarEmail}</p>
                     </div>
-                    <Badge variant={registration.attended ? "success" : "warning"}>{registration.attended ? "ATTENDED" : registration.status}</Badge>
+                    <Badge variant={registration.attended ? "success" : "warning"}>{registration.attended ? "Đã điểm danh" : registration.status}</Badge>
                   </div>
                   <p className="mt-3 break-all font-mono text-xs text-gray-500">{registration.qrToken}</p>
                 </div>
               ))}
-              {registrationsQuery.data?.length === 0 && <p className="text-sm text-gray-500">Chua co dang ky.</p>}
+              {registrationsQuery.data?.length === 0 && <p className="text-sm text-gray-500">Chưa có đăng ký.</p>}
             </CardContent>
           </Card>
         </section>

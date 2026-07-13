@@ -125,7 +125,9 @@ export function PinDialog({
           <button
             type="button"
             onClick={onClose}
-            className="absolute right-4 top-4 rounded-full p-2 text-gray-400 transition-colors hover:bg-white/80 hover:text-gray-700"
+            aria-label="Đóng hộp thoại ghim"
+            title="Đóng hộp thoại ghim"
+            className="absolute right-4 top-4 inline-flex h-11 w-11 items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-white/80 hover:text-gray-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-100"
           >
             <X className="h-5 w-5" />
           </button>
@@ -139,7 +141,7 @@ export function PinDialog({
               Đặt một ghim học giả lên Tinh Hoa Map
             </h3>
             <p className="text-sm leading-relaxed text-gray-600">
-              Hộp thoại này bám theo contract pin của backend: chọn tỉnh/thành, đảo, khóa rồi xác định ghi chú và tọa độ chính xác trên bản đồ.
+              Hộp thoại này bám theo dữ liệu ghim của hệ thống: chọn tỉnh/thành, đảo, khóa rồi xác định ghi chú và tọa độ chính xác trên bản đồ.
             </p>
           </div>
         </div>

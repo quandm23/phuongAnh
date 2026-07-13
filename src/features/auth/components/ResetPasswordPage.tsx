@@ -477,8 +477,9 @@ function PasswordField({
         <button
           type="button"
           onClick={onToggleVisibility}
-          className="absolute right-3 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-gray-400 transition hover:bg-gray-100 hover:text-gray-600"
+          className="absolute right-2 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-gray-400 transition hover:bg-gray-100 hover:text-gray-600 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-100"
           aria-label={isVisible ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+          title={isVisible ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
         >
           {isVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
         </button>

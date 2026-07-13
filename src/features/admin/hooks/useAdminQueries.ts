@@ -2,16 +2,24 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  approveAdminPin,
   approveScholar,
+  type AdminCycleRequest,
+  type AdminIslandRequest,
   listAdminCycles,
   listAdminIslands,
   listAdminPins,
   listAdminScholars,
+  rejectAdminPin,
   rejectScholar,
   type AdminListParams,
   type AdminPinListParams,
   type AdminScholarListParams,
+  updateAdminCycle,
+  updateAdminIsland,
 } from "@/services/admin/adminService";
+import type { MapCycle, MapIsland, MapPin } from "@/types/app";
+import type { PageResult } from "@/types/event";
 
 export const adminQueryKeys = {
   all: ["admin"] as const,
@@ -37,6 +45,17 @@ export function useAdminPins(params: AdminPinListParams = {}) {
   return useQuery({ queryKey: adminQueryKeys.pins(params), queryFn: () => listAdminPins(params) });
 }
 
+function updatePagedItem<T extends { id: string }>(page: PageResult<T> | undefined, itemId: string, updater: (item: T) => T) {
+  if (!page) {
+    return page;
+  }
+
+  return {
+    ...page,
+    content: page.content.map((item) => (item.id === itemId ? updater(item) : item)),
+  };
+}
+
 export function useApproveScholar() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -51,5 +70,81 @@ export function useRejectScholar() {
     mutationFn: ({ scholarId, reason }: { scholarId: string; reason?: string }) =>
       rejectScholar(scholarId, reason),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: adminQueryKeys.all }),
+  });
+}
+
+export function useUpdateAdminCycle() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ cycleId, payload }: { cycleId: string; payload: AdminCycleRequest }) => updateAdminCycle(cycleId, payload),
+    onMutate: async ({ cycleId, payload }) => {
+      await queryClient.cancelQueries({ queryKey: [...adminQueryKeys.all, "cycles"] });
+      const previous = queryClient.getQueriesData<PageResult<MapCycle>>({ queryKey: [...adminQueryKeys.all, "cycles"] });
+      queryClient.setQueriesData<PageResult<MapCycle>>({ queryKey: [...adminQueryKeys.all, "cycles"] }, (page) =>
+        updatePagedItem(page, cycleId, (cycle) => ({ ...cycle, ...payload })),
+      );
+      return { previous };
+    },
+    onError: (_error, _variables, context) => {
+      context?.previous.forEach(([key, data]) => queryClient.setQueryData(key, data));
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: adminQueryKeys.all }),
+  });
+}
+
+export function useUpdateAdminIsland() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ islandId, payload }: { islandId: string; payload: AdminIslandRequest }) => updateAdminIsland(islandId, payload),
+    onMutate: async ({ islandId, payload }) => {
+      await queryClient.cancelQueries({ queryKey: [...adminQueryKeys.all, "islands"] });
+      const previous = queryClient.getQueriesData<PageResult<MapIsland>>({ queryKey: [...adminQueryKeys.all, "islands"] });
+      queryClient.setQueriesData<PageResult<MapIsland>>({ queryKey: [...adminQueryKeys.all, "islands"] }, (page) =>
+        updatePagedItem(page, islandId, (island) => ({ ...island, ...payload, description: payload.description ?? "" })),
+      );
+      return { previous };
+    },
+    onError: (_error, _variables, context) => {
+      context?.previous.forEach(([key, data]) => queryClient.setQueryData(key, data));
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: adminQueryKeys.all }),
+  });
+}
+
+export function useApproveAdminPin() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ pinId, reason }: { pinId: string; reason?: string }) => approveAdminPin(pinId, reason),
+    onMutate: async ({ pinId }) => {
+      await queryClient.cancelQueries({ queryKey: [...adminQueryKeys.all, "pins"] });
+      const previous = queryClient.getQueriesData<PageResult<MapPin & { moderationStatus?: string; rejectionReason?: string | null }>>({ queryKey: [...adminQueryKeys.all, "pins"] });
+      queryClient.setQueriesData<PageResult<MapPin & { moderationStatus?: string; rejectionReason?: string | null }>>({ queryKey: [...adminQueryKeys.all, "pins"] }, (page) =>
+        updatePagedItem(page, pinId, (pin) => ({ ...pin, moderationStatus: "APPROVED", rejectionReason: null })),
+      );
+      return { previous };
+    },
+    onError: (_error, _variables, context) => {
+      context?.previous.forEach(([key, data]) => queryClient.setQueryData(key, data));
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: adminQueryKeys.all }),
+  });
+}
+
+export function useRejectAdminPin() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ pinId, reason }: { pinId: string; reason?: string }) => rejectAdminPin(pinId, reason),
+    onMutate: async ({ pinId, reason }) => {
+      await queryClient.cancelQueries({ queryKey: [...adminQueryKeys.all, "pins"] });
+      const previous = queryClient.getQueriesData<PageResult<MapPin & { moderationStatus?: string; rejectionReason?: string | null }>>({ queryKey: [...adminQueryKeys.all, "pins"] });
+      queryClient.setQueriesData<PageResult<MapPin & { moderationStatus?: string; rejectionReason?: string | null }>>({ queryKey: [...adminQueryKeys.all, "pins"] }, (page) =>
+        updatePagedItem(page, pinId, (pin) => ({ ...pin, moderationStatus: "REJECTED", rejectionReason: reason ?? "Từ chối từ trang quản trị" })),
+      );
+      return { previous };
+    },
+    onError: (_error, _variables, context) => {
+      context?.previous.forEach(([key, data]) => queryClient.setQueryData(key, data));
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: adminQueryKeys.all }),
   });
 }

@@ -53,7 +53,9 @@ export function ScholarPopup({
             <button
               type="button"
               onClick={onClose}
-              className="absolute right-4 top-4 z-10 rounded-full p-2 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-700"
+              aria-label="Đóng hồ sơ học giả"
+              title="Đóng hồ sơ học giả"
+              className="absolute right-4 top-4 z-10 inline-flex h-11 w-11 items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-100"
             >
               <X className="h-5 w-5" />
             </button>
@@ -132,7 +134,7 @@ export function ScholarPopup({
                     </div>
                     <div>
                       <p className="text-xs font-semibold uppercase tracking-wider text-gray-400">
-                        Interest Field
+                        Lĩnh vực quan tâm
                       </p>
                       <p className="mt-2 text-sm font-semibold leading-relaxed text-gray-800">
                         {scholar.interestField}
@@ -165,7 +167,7 @@ export function ScholarPopup({
                   </div>
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-wider text-gray-400">
-                      Intro
+                      Giới thiệu
                     </p>
                     <p className="mt-2 text-sm italic leading-relaxed text-gray-600">
                       &quot;{scholar.intro}&quot;
@@ -176,7 +178,7 @@ export function ScholarPopup({
 
               <div className="rounded-[24px] border border-gray-100 bg-white p-5 shadow-sm">
                 <p className="text-xs font-bold uppercase tracking-[0.24em] text-gray-400">
-                  Growth Direction
+                  Định hướng phát triển
                 </p>
                 <p className="mt-3 text-sm font-medium leading-relaxed text-gray-700">
                   {scholar.direction}

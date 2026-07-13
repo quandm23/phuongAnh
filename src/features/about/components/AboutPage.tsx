@@ -29,7 +29,7 @@ export function AboutPage() {
         </p>
       </section>
 
-      {/* Organizer details */}
+      {/* Partner details */}
       <section className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center bg-slate-50 border border-slate-150 rounded-[40px] p-8 md:p-12">
         <div className="space-y-6">
           <div className="inline-block bg-[#014D2D]/10 text-[#014D2D] font-bold px-3 py-1 rounded-full text-[10px] uppercase tracking-wider">
@@ -115,7 +115,7 @@ export function AboutPage() {
             Tạo bệ phóng bền vững, cung cấp bối cảnh thực tiễn, truyền cảm
             hứng và vinh danh xứng tầm năng lực cá nhân. Thúc đẩy tinh thần
             học tập, kết nối cộng sinh và chia sẻ trách nhiệm xã hội giữa các
-            FPT Digital Talent Scholars.
+            các học giả FPT Digital Talent.
           </p>
         </div>
       </section>
