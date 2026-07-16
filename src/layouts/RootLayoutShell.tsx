@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -6,14 +6,14 @@ import { Footer } from "@/shared/components/Footer";
 import { Navbar } from "@/shared/components/Navbar";
 import { useAppContext } from "@/providers/AppContext";
 import type { ChildrenProps } from "@/types/app";
+import { cn } from "@/lib/utils";
 
 export function RootLayoutShell({ children }: ChildrenProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const { currentUser, pendingCount } = useAppContext();
+  const { currentUser, pendingCount, handleLogout } = useAppContext();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  // Map pathnames to activeView string for the Navbar highlights
   let activeView = "landing";
   if (pathname === "/map") activeView = "map";
   else if (pathname === "/events") activeView = "events";
@@ -38,21 +38,26 @@ export function RootLayoutShell({ children }: ChildrenProps) {
   };
 
   const isResetPassword = pathname.startsWith("/auth/reset-password");
+  const isAdminRoute = pathname.startsWith("/admin");
+  const showGlobalShell = !isResetPassword && !isAdminRoute;
 
   return (
     <div className="flex min-h-screen flex-col bg-background font-sans text-foreground">
-      {!isResetPassword && (
+      {showGlobalShell && (
         <Navbar
           activeView={activeView}
           onNavigate={handleNavigate}
+          onLogout={handleLogout}
           currentUser={currentUser}
           pendingCount={pendingCount}
           mobileOpen={mobileMenuOpen}
           onToggleMobile={() => setMobileMenuOpen(!mobileMenuOpen)}
         />
       )}
-      <main className="w-full flex-grow py-8">{children}</main>
-      {!isResetPassword && <Footer onNavigate={handleNavigate} />}
+      <main className={cn("w-full flex-grow", showGlobalShell && "py-8")}>
+        {children}
+      </main>
+      {showGlobalShell && <Footer onNavigate={handleNavigate} />}
     </div>
   );
 }

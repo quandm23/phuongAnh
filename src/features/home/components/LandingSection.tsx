@@ -1,28 +1,20 @@
 "use client";
 
-import { motion } from "motion/react";
+import { m } from "motion/react";
 import {
-  Compass,
-  Users,
-  Calendar,
   ArrowRight,
-  Quote,
-  Star,
-  ShieldCheck,
+  Calendar,
+  Compass,
+  Headphones,
+  MapPin,
+  Sparkles,
+  Users,
 } from "lucide-react";
 import type { Event, Testimonial } from "@/types/app";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { fadeInUp, fadeInUpTransition } from "@/lib/motion";
-import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { scalePreset, staggerContainerVariants, staggerItemVariants, withMotionDelay } from "@/lib/motion";
 import { AppImage } from "@/shared/components/AppImage";
 
 interface LandingSectionProps {
@@ -31,58 +23,33 @@ interface LandingSectionProps {
   testimonials: Testimonial[];
 }
 
-const FEATURES = [
+const communityCards = [
   {
     icon: Compass,
-    iconClass: "bg-primary/10 text-primary",
-    title: "Bản đồ số Tinh Hoa Map",
-    desc: "Tọa độ vinh danh trực quan. Mỗi học giả xuất hiện với hồ sơ cá nhân độc lập cùng mạng lưới kết nối ánh sáng rực rỡ.",
-  },
-  {
-    icon: ShieldCheck,
-    iconClass: "bg-secondary/10 text-secondary",
-    title: "Huy hiệu Học giả Tinh Hoa",
-    desc: "Hệ thống xác thực uy tín thông qua email chứng nhận đạt học bổng được duyệt bởi BTC.",
-  },
-  {
-    icon: Calendar,
-    iconClass: "bg-accent/10 text-accent",
-    title: "Hành trình trải nghiệm",
-    desc: "Cập nhật và đăng ký tham gia các sự kiện đặc quyền như FPT Company Tour hay buổi gặp gỡ đại sứ quán.",
+    title: "Tinh Hoa Map",
+    desc: "Ð?t d?u ?n trên b?n d? và tìm nh?ng ngu?i b?n cùng hu?ng di.",
   },
   {
     icon: Users,
-    iconClass: "bg-primary/10 text-primary dark:bg-accent/10 dark:text-accent",
-    title: "Chương trình YOU RADIO",
-    desc: "Chuỗi đối thoại định hướng nghề nghiệp và truyền cảm hứng thực tế từ các chuyên gia và học giả.",
+    title: "H? so h?c gi?",
+    desc: "Xây d?ng hình ?nh cá nhân, huy hi?u xác th?c và câu chuy?n riêng.",
+  },
+  {
+    icon: Calendar,
+    title: "S? ki?n",
+    desc: "Theo dõi ho?t d?ng, dang ký tham gia và luu l?i hành trình.",
+  },
+  {
+    icon: Headphones,
+    title: "YOU RADIO",
+    desc: "Nghe chia s? d?nh hu?ng t? chuyên gia, c?u h?c gi? và c?ng d?ng.",
   },
 ] as const;
 
-const JOURNEY_ITEMS = [
-  {
-    img: "https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=600&q=80",
-    alt: "Company Tour",
-    tag: "Hoạt động kiến tập",
-    tagVariant: "success" as const,
-    title: "Company Tour - F-Town 3",
-    desc: "Tham quan tổ hợp văn phòng xanh chuẩn Silicon Valley tại TP. HCM, khám phá các phòng Lab thực nghiệm công nghệ cốt lõi AI và Robotics.",
-  },
-  {
-    img: "https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=600&q=80",
-    alt: "US Embassy",
-    tag: "Đối thoại ngoại giao",
-    tagVariant: "warning" as const,
-    title: "Sự kiện tại Đại sứ quán Hoa Kỳ",
-    desc: "Giao lưu trực tiếp cùng các Tham tán, Tùy viên văn hóa, mở ra định hướng cơ hội nhận học bổng du học và phát triển sự nghiệp quốc tế.",
-  },
-  {
-    img: "https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&w=600&q=80",
-    alt: "Big Event 2026",
-    tag: "Vinh danh & Trao giải",
-    tagVariant: "default" as const,
-    title: "Big Event Trao Học Bổng 2026",
-    desc: "Đêm đại hội lung linh hội tụ các anh tài kỷ nguyên số FPT trên toàn quốc, kích hoạt Bản đồ kết nối ánh sáng Tinh Hoa Map.",
-  },
+const stats = [
+  { value: "6", label: "hòn d?o c?ng d?ng" },
+  { value: "63", label: "t?nh/thành k?t n?i" },
+  { value: "24/7", label: "không gian d?ng hành" },
 ] as const;
 
 export function LandingSection({
@@ -90,291 +57,276 @@ export function LandingSection({
   featuredEvent,
   testimonials,
 }: LandingSectionProps) {
+  const eventTitle = featuredEvent?.name ?? "YOU BELONG Launch Day 2026";
+  const eventLocation =
+    featuredEvent?.location ?? "FPT University Hoa Lac Campus, Hà N?i";
+  const eventDate = featuredEvent?.date ?? "S?p công b?";
+  const eventDescription =
+    featuredEvent?.desc ??
+    "S? ki?n kh?i d?ng c?ng d?ng, noi các h?c gi? g?p g?, k?t n?i và b?t d?u hành trình trên Tinh Hoa Map.";
+
   return (
-    <div className="flex flex-col gap-24 pb-16">
-      {/* Hero */}
-      <section className="relative mx-auto w-full max-w-7xl overflow-hidden rounded-[40px] border border-primary/20 bg-gradient-to-br from-slate-950 via-[hsl(155,80%,8%)] to-primary px-8 py-20 text-white shadow-2xl dark:border-primary/30 md:py-28">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(16,185,129,0.15),transparent_50%)]" />
-        <div className="absolute -bottom-24 -left-24 h-96 w-96 rounded-full bg-accent opacity-20 blur-[150px]" />
+    <main className="overflow-hidden bg-page-gradient text-foreground">
+      <section className="relative mx-auto flex w-full max-w-[1480px] flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
+        <div className="pointer-events-none absolute left-[-6%] top-16 h-56 w-56 rounded-full bg-accent/16 blur-3xl" />
+        <div className="pointer-events-none absolute right-[-4%] top-0 h-72 w-72 rounded-full bg-primary/10 blur-3xl" />
 
-        <div className="relative z-10 mx-auto max-w-4xl text-center">
-          <motion.div
-            {...fadeInUp}
-            transition={fadeInUpTransition(0)}
-            className="mb-8 inline-flex items-center gap-1.5 rounded-full border border-accent/20 bg-accent/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-accent"
-          >
-            <Star className="h-3.5 w-3.5 fill-accent" />
-            Cộng đồng FPT Digital Talent 2026
-          </motion.div>
-
-          <motion.h1
-            {...fadeInUp}
-            transition={fadeInUpTransition(0.1)}
-            className="mb-6 bg-gradient-to-r from-white via-emerald-100 to-amber-200 bg-clip-text font-sans text-4xl font-extrabold leading-[1.1] tracking-tight text-transparent md:text-6xl"
-          >
-            YOU BELONG <br />
-            Tinh Hoa Map
-          </motion.h1>
-
-          <motion.p
-            {...fadeInUp}
-            transition={fadeInUpTransition(0.2)}
-            className="mx-auto mb-10 max-w-2xl font-sans text-slate-300 leading-relaxed md:text-lg"
-          >
-            Nền tảng kết nối nhân tài độc quyền dành cho các học giả nhận Học
-            bổng Nhân tài Kỷ nguyên số Việt Nam. Cùng nhau hội tụ, lan tỏa và
-            định hình tương lai công nghệ nước nhà.
-          </motion.p>
-
-          <motion.div
-            {...fadeInUp}
-            transition={fadeInUpTransition(0.3)}
-            className="flex flex-col justify-center gap-4 sm:flex-row"
-          >
-            <Button
-              size="lg"
-              onClick={() => onNavigate("map")}
-              className="cursor-pointer gap-2 border border-primary/30 text-base hover:scale-[1.02]"
+        <m.div
+          variants={staggerContainerVariants}
+          initial="hidden"
+          animate="visible"
+          className="relative grid min-h-[540px] items-center gap-6 rounded-hero border border-border bg-card/78 p-5 shadow-card backdrop-blur-xl md:p-6 lg:grid-cols-[1.02fr_0.98fr] lg:p-6"
+        >
+          <div className="max-w-2xl">
+            <m.div
+              variants={staggerItemVariants}
             >
-              <Compass className="h-5 w-5" />
-              Khám phá Tinh Hoa Map
-            </Button>
-            <Button
-              size="lg"
-              variant="outline"
-              onClick={() => onNavigate("auth")}
-              className="cursor-pointer gap-2 border-white/10 bg-white/10 text-base text-white hover:scale-[1.02] hover:border-white/20 hover:bg-white/15 hover:text-white"
-            >
-              Tham gia cộng đồng
-              <ArrowRight className="h-5 w-5" />
-            </Button>
-          </motion.div>
-        </div>
-      </section>
+              <Badge className="border-border bg-accent-soft px-3 py-1.5 text-info shadow-none">
+                <Sparkles className="mr-1.5 h-3.5 w-3.5" />
+                C?ng d?ng h?c gi? tr?
+              </Badge>
+            </m.div>
 
-      {/* Vision & Features */}
-      <section className="mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-12 px-4 lg:grid-cols-12">
-        <div className="space-y-6 lg:col-span-5">
-          <Badge variant="outline" className="border-primary/20 bg-primary/10 text-primary">
-            Sứ Mệnh YOU BELONG
-          </Badge>
-          <h2 className="text-3xl font-extrabold leading-tight tracking-tight text-foreground md:text-4xl">
-            Mỗi tài năng là một điểm sáng, cùng thắp sáng bản đồ số
-          </h2>
-          <p className="font-sans leading-relaxed text-muted-foreground">
-            YOU BELONG không chỉ đơn thuần là một website vinh danh, mà là
-            &quot;cổng thông tin&quot; chuyển đổi kết nối thực, là ngôi nhà
-            chung thúc đẩy sự phát triển của những người trẻ xuất chúng.
-          </p>
-          <div className="grid grid-cols-2 gap-4 pt-4">
-            <Card className="rounded-2xl border-primary/10 bg-primary/5">
-              <CardContent className="p-4">
-                <span className="text-3xl font-extrabold text-primary">34+</span>
-                <p className="mt-1 text-xs font-bold uppercase text-muted-foreground">
-                  Tỉnh thành kết nối
-                </p>
-              </CardContent>
-            </Card>
-            <Card className="rounded-2xl border-secondary/20 bg-secondary/5">
-              <CardContent className="p-4">
-                <span className="text-3xl font-extrabold text-secondary">70%+</span>
-                <p className="mt-1 text-xs font-bold uppercase text-muted-foreground">
-                  Học sinh đăng ký
-                </p>
-              </CardContent>
-            </Card>
+            <m.h1
+              variants={staggerItemVariants}
+              className="mt-5 max-w-2xl text-h1 font-semibold leading-[1.08] tracking-title text-foreground sm:text-display lg:text-display"
+            >
+              Noi m?i h?c gi? tìm th?y v? trí c?a mình.
+            </m.h1>
+
+            <m.p
+              variants={staggerItemVariants}
+              className="mt-5 max-w-lg text-body leading-7 text-muted-foreground sm:text-body-lg"
+            >
+              YOU BELONG k?t n?i h?c gi? FPT Digital Talent qua b?n d?, h? so,
+              s? ki?n và nh?ng câu chuy?n truy?n c?m h?ng.
+            </m.p>
+
+            <m.div
+              variants={staggerItemVariants}
+              className="mt-7 flex flex-col gap-2.5 sm:flex-row"
+            >
+              <Button
+                size="lg"
+                onClick={() => onNavigate("map")}
+                className="h-11 cursor-pointer rounded-xl bg-primary px-5 text-primary-foreground shadow-xs hover:bg-primary-hover"
+              >
+                Khám phá b?n d?
+                <ArrowRight className="h-4 w-4" />
+              </Button>
+              <Button
+                size="lg"
+                variant="outline"
+                onClick={() => onNavigate("auth")}
+                className="h-11 cursor-pointer rounded-xl border-border bg-card/80 px-5 text-primary hover:bg-primary-soft hover:text-primary-hover"
+              >
+                Tham gia c?ng d?ng
+              </Button>
+            </m.div>
+
+            <m.div
+              variants={staggerItemVariants}
+              className="mt-8 grid max-w-lg grid-cols-3 gap-2.5"
+            >
+              {stats.map((item) => (
+                <div
+                  key={item.label}
+                  className="rounded-xl border border-border bg-card/82 px-3.5 py-3 shadow-card"
+                >
+                  <div className="text-h3 font-semibold text-primary">
+                    {item.value}
+                  </div>
+                  <p className="mt-1 text-caption font-semibold leading-5 text-muted-foreground">
+                    {item.label}
+                  </p>
+                </div>
+              ))}
+            </m.div>
           </div>
-        </div>
 
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:col-span-7">
-          {FEATURES.map((item) => {
+          <m.div
+            variants={staggerItemVariants}
+            className="relative mx-auto w-full max-w-[500px]"
+          >
+            <div className="absolute inset-4 rounded-full bg-accent/16 blur-3xl" />
+            <div className="relative rounded-3xl border border-border bg-hero-gradient p-3.5 shadow-card">
+              <div className="rounded-2xl border border-card/80 bg-card/78 p-4 backdrop-blur-sm">
+                <div className="mb-4 flex items-center justify-between">
+                  <div>
+                    <p className="text-caption font-bold tracking-eyebrow text-muted-foreground">
+                      Tinh Hoa Map
+                    </p>
+                    <h2 className="mt-1 text-h4 font-semibold text-foreground">
+                      C?ng d?ng trên b?n d?
+                    </h2>
+                  </div>
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-xs">
+                    <MapPin className="h-5 w-5" />
+                  </div>
+                </div>
+
+                <div className="relative h-[280px] overflow-hidden rounded-xl border border-border bg-background sm:h-[330px]">
+                  <div className="absolute left-1/2 top-1/2 h-56 w-36 -translate-x-1/2 -translate-y-1/2 rounded-blob-c bg-accent-soft" />
+                  <div className="absolute left-[46%] top-[14%] h-16 w-24 rounded-blob-b bg-card shadow-card" />
+                  <div className="absolute left-[32%] top-[32%] h-20 w-28 rounded-blob-d bg-card shadow-card" />
+                  <div className="absolute left-[50%] top-[49%] h-24 w-32 rounded-blob-a bg-card shadow-card" />
+                  <div className="absolute left-[40%] top-[70%] h-16 w-24 rounded-blob-e bg-card shadow-card" />
+
+                  {[
+                    ["left-[30%] top-[24%]", "hsl(var(--primary))"],
+                    ["left-[58%] top-[30%]", "hsl(var(--accent))"],
+                    ["left-[42%] top-[45%]", "hsl(var(--accent))"],
+                    ["left-[64%] top-[58%]", "hsl(var(--primary))"],
+                    ["left-[38%] top-[70%]", "hsl(var(--warning))"],
+                  ].map(([position, color], index) => (
+                    <m.span
+                      key={`${position}-${color}`}
+                      {...withMotionDelay(scalePreset, 0.16 + index * 0.04)}
+                      className={`absolute ${position} h-3.5 w-3.5 rounded-full border-2 border-card shadow-card`}
+                      style={{ backgroundColor: color }}
+                    />
+                  ))}
+                </div>
+              </div>
+            </div>
+          </m.div>
+        </m.div>
+
+        <m.section
+          variants={staggerContainerVariants}
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, margin: "-80px" }}
+          className="grid gap-4 md:grid-cols-2 lg:grid-cols-4"
+        >
+          {communityCards.map((item) => {
             const Icon = item.icon;
             return (
-              <Card
+              <m.div
                 key={item.title}
-                className="rounded-3xl transition-shadow hover:shadow-md"
+                variants={staggerItemVariants}
+                whileHover={{ y: -2 }}
               >
-                <CardHeader className="space-y-4">
-                  <div
-                    className={cn(
-                      "flex h-12 w-12 items-center justify-center rounded-2xl",
-                      item.iconClass,
-                    )}
-                  >
-                    <Icon className="h-6 w-6" />
-                  </div>
-                  <CardTitle className="text-lg">{item.title}</CardTitle>
-                  <CardDescription className="text-sm leading-relaxed">
-                    {item.desc}
-                  </CardDescription>
-                </CardHeader>
-              </Card>
+                <Card className="h-full rounded-2xl border-border bg-card/88 shadow-card transition-shadow hover:shadow-card">
+                  <CardContent className="p-5">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent-soft text-primary">
+                      <Icon className="h-5 w-5" />
+                    </div>
+                    <h3 className="mt-4 text-body-lg font-semibold tracking-title text-foreground">
+                      {item.title}
+                    </h3>
+                    <p className="mt-2.5 text-body-sm leading-6 text-muted-foreground">
+                      {item.desc}
+                    </p>
+                  </CardContent>
+                </Card>
+              </m.div>
             );
           })}
-        </div>
-      </section>
+        </m.section>
 
-      {/* Featured Event */}
-      {featuredEvent && (
-        <section className="mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-8 rounded-[40px] border border-border bg-muted/50 p-8 md:p-12 lg:grid-cols-12">
-          <div className="group relative overflow-hidden rounded-3xl border border-border shadow-lg lg:col-span-5">
-            <AppImage
-              src={featuredEvent.image}
-              alt={featuredEvent.name}
-              width={720}
-              height={480}
-              referrerPolicy="no-referrer"
-              className="h-72 w-full object-cover transition-transform duration-500 group-hover:scale-105 md:h-96"
-            />
-            <Badge className="absolute left-4 top-4 uppercase shadow">
-              Sự kiện nổi bật sắp diễn ra
-            </Badge>
+        <m.section
+          variants={staggerItemVariants}
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, margin: "-80px" }}
+          className="grid items-center gap-6 rounded-3xl border border-border bg-card/82 p-5 shadow-card backdrop-blur-sm md:p-6 lg:grid-cols-[0.9fr_1.1fr] lg:p-6"
+        >
+          <div className="relative min-h-[240px] overflow-hidden rounded-2xl border border-border bg-accent-soft">
+            {featuredEvent?.image ? (
+              <AppImage
+                src={featuredEvent.image}
+                alt={eventTitle}
+                fill
+                sizes="(min-width: 1024px) 45vw, 100vw"
+                referrerPolicy="no-referrer"
+                className="object-cover"
+              />
+            ) : (
+              <div className="absolute inset-0 bg-memory-gradient" />
+            )}
+            <div className="absolute left-4 top-4 rounded-full border border-card/70 bg-card/82 px-3 py-1.5 text-caption font-semibold text-primary shadow-card backdrop-blur">
+              S? ki?n n?i b?t
+            </div>
           </div>
 
-          <div className="space-y-6 lg:col-span-7">
-            <div className="flex items-center gap-1.5 font-mono text-sm font-bold text-primary">
+          <div className="max-w-2xl">
+            <p className="flex items-center gap-2 text-body-sm font-semibold text-primary">
               <Calendar className="h-4 w-4" />
-              {featuredEvent.date}
-            </div>
-            <h2 className="text-2xl font-extrabold leading-snug tracking-tight text-foreground md:text-3xl">
-              {featuredEvent.name}
-            </h2>
-            <p className="text-sm leading-relaxed text-muted-foreground md:text-base">
-              {featuredEvent.desc}
+              {eventDate}
             </p>
-            <Card className="rounded-2xl">
-              <CardContent className="space-y-2 p-4">
-                <span className="block text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                  Địa điểm
-                </span>
-                <p className="text-sm font-bold text-foreground">
-                  {featuredEvent.location}
-                </p>
-              </CardContent>
-            </Card>
-            <div className="flex gap-4 pt-2">
+            <h2 className="mt-3 text-h3 font-semibold leading-tight tracking-title text-foreground md:text-h2">
+              {eventTitle}
+            </h2>
+            <p className="mt-4 line-clamp-3 text-body-sm leading-7 text-muted-foreground md:text-body">
+              {eventDescription}
+            </p>
+            <div className="mt-5 rounded-xl border border-border bg-muted p-3.5">
+              <p className="text-caption font-semibold tracking-eyebrow text-muted-foreground">
+                Ð?a di?m
+              </p>
+              <p className="mt-1 text-body-sm font-semibold text-foreground">
+                {eventLocation}
+              </p>
+            </div>
+            <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
               <Button
                 onClick={() => onNavigate("events")}
-                className="cursor-pointer gap-1.5"
+                className="h-11 cursor-pointer rounded-xl bg-primary text-primary-foreground hover:bg-primary-hover"
               >
-                Đăng ký ngay
+                Xem s? ki?n
                 <ArrowRight className="h-4 w-4" />
               </Button>
               <Button
                 variant="outline"
-                onClick={() => onNavigate("events")}
-                className="cursor-pointer"
+                onClick={() => onNavigate("gallery")}
+                className="h-11 cursor-pointer rounded-xl border-border bg-card text-primary hover:bg-primary-soft"
               >
-                Xem chi tiết
+                Xem thu vi?n
               </Button>
             </div>
           </div>
-        </section>
-      )}
+        </m.section>
 
-      {/* Journey Gallery */}
-      <section className="mx-auto w-full max-w-7xl space-y-12 px-4 text-center">
-        <div className="mx-auto max-w-2xl space-y-4">
-          <Badge variant="outline" className="border-primary/20 bg-primary/10 text-primary">
-            Hành Trình Gắn Kết
-          </Badge>
-          <h2 className="text-3xl font-extrabold tracking-tight text-foreground">
-            Hành Trình cùng Tinh Hoa
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            Khoảnh khắc lấp lánh ghi lại kỷ niệm tràn đầy nhiệt huyết trong
-            các chuyến dã ngoại, thực tập công nghệ và giao lưu ngoại giao.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-          {JOURNEY_ITEMS.map((item) => (
-            <Card
-              key={item.title}
-              className="group overflow-hidden rounded-3xl transition-all hover:shadow-md"
+        {testimonials.length > 0 && (
+          <m.section
+            variants={staggerContainerVariants}
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true, margin: "-80px" }}
+            className="rounded-3xl border border-border bg-card/78 p-5 shadow-card md:p-6"
+          >
+            <m.div
+              variants={staggerItemVariants}
+              className="max-w-2xl"
             >
-              <div className="relative h-56 overflow-hidden">
-                <AppImage
-                  src={item.img}
-                  alt={item.alt}
-                  fill
-                  sizes="(min-width: 768px) 33vw, 100vw"
-                  referrerPolicy="no-referrer"
-                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                />
-              </div>
-              <CardContent className="space-y-2 p-6 text-left">
-                <Badge variant={item.tagVariant} className="font-mono text-[10px]">
-                  {item.tag}
-                </Badge>
-                <h3 className="text-lg font-bold text-foreground">{item.title}</h3>
-                <p className="text-xs leading-relaxed text-muted-foreground">
-                  {item.desc}
-                </p>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+              <Badge className="border-border bg-accent-soft text-info shadow-none">
+                C?m nh?n h?c gi?
+              </Badge>
+              <h2 className="mt-3 text-h3 font-semibold tracking-title text-foreground">
+                Nh?ng câu chuy?n dang l?n lên cùng c?ng d?ng
+              </h2>
+            </m.div>
 
-        <Button
-          variant="link"
-          onClick={() => onNavigate("gallery")}
-          className="cursor-pointer gap-2 text-primary"
-        >
-          Xem toàn bộ thư viện hành trình
-          <ArrowRight className="h-4 w-4" />
-        </Button>
+            <div className="mt-6 grid gap-4 md:grid-cols-2">
+              {testimonials.slice(0, 2).map((item) => (
+                <m.blockquote
+                  key={item.id}
+                  variants={staggerItemVariants}
+                  className="rounded-xl border border-border bg-muted p-4"
+                >
+                  <p className="text-body-sm leading-7 text-muted-foreground">
+                    &quot;{item.text}&quot;
+                  </p>
+                  <footer className="mt-4 text-body-sm font-semibold text-foreground">
+                    {item.scholarName}
+                  </footer>
+                </m.blockquote>
+              ))}
+            </div>
+          </m.section>
+        )}
       </section>
-
-      {/* Testimonials */}
-      {testimonials.length > 0 && (
-      <section className="relative mx-auto w-full max-w-7xl overflow-hidden rounded-[40px] border border-primary/20 bg-gradient-to-tr from-slate-900 to-[hsl(155,80%,10%)] px-6 py-16 text-white shadow-xl dark:from-card dark:to-primary/20 md:py-20">
-        <div className="absolute right-10 top-10 h-48 w-48 rounded-full bg-accent/10 blur-[80px]" />
-
-        <div className="relative z-10 mx-auto max-w-4xl space-y-12 text-center">
-          <div className="space-y-4">
-            <span className="block font-mono text-xs font-bold uppercase tracking-wider text-accent">
-              Cảm nhận học giả
-            </span>
-            <h2 className="text-2xl font-extrabold tracking-tight md:text-3xl">
-              Học Viên Nói Gì Về Chúng Tôi
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 gap-8 text-left md:grid-cols-2">
-            {testimonials.map((item) => (
-              <div
-                key={item.id}
-                className="flex flex-col justify-between space-y-6 rounded-3xl border border-white/10 bg-white/5 p-6 backdrop-blur-md"
-              >
-                <p className="relative text-sm italic leading-relaxed text-slate-300 md:text-base">
-                  <Quote className="absolute -left-3 -top-4 h-8 w-8 text-accent/20" />
-                  &quot;{item.text}&quot;
-                </p>
-                <div className="flex items-center gap-3">
-                  <Avatar className="h-12 w-12 rounded-xl">
-                    <AvatarImage
-                      src={item.avatar}
-                      alt={item.scholarName}
-                      referrerPolicy="no-referrer"
-                    />
-                    <AvatarFallback>{item.scholarName.charAt(0)}</AvatarFallback>
-                  </Avatar>
-                  <div>
-                    <h4 className="text-sm font-bold text-white">
-                      {item.scholarName}
-                    </h4>
-                    <p className="mt-0.5 text-xs font-medium text-accent">
-                      {item.school}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-      )}
-    </div>
+    </main>
   );
 }

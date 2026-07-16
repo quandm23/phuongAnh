@@ -1,16 +1,18 @@
-"use client";
-
-import { motion } from "motion/react";
+import type { Metadata } from "next";
 import { ContactPage } from "@/features/contact/components/ContactPage";
+import { RouteTransition } from "@/shared/components/RouteTransition";
+
+export const revalidate = 3600;
+
+export const metadata: Metadata = {
+  title: "Liên hệ | YOU BELONG",
+  description: "Gửi liên hệ đến đội ngũ YOU BELONG - Tinh Hoa Map.",
+};
 
 export default function ContactRoute() {
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 15 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3 }}
-    >
+    <RouteTransition>
       <ContactPage />
-    </motion.div>
+    </RouteTransition>
   );
 }

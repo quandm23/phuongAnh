@@ -1,16 +1,18 @@
-"use client";
-
-import { motion } from "motion/react";
+import type { Metadata } from "next";
 import { TimeCapsulePage } from "@/features/time-capsule/components/TimeCapsulePage";
+import { RouteTransition } from "@/shared/components/RouteTransition";
+
+export const revalidate = 600;
+
+export const metadata: Metadata = {
+  title: "Time Capsule | YOU BELONG",
+  description: "Lưu giữ ký ức và lời nhắn cộng đồng trong hành trình YOU BELONG.",
+};
 
 export default function TimeCapsuleRoute() {
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 15 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3 }}
-    >
+    <RouteTransition>
       <TimeCapsulePage />
-    </motion.div>
+    </RouteTransition>
   );
 }

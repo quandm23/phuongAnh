@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryGcTime, queryStaleTime } from "@/config/queryPolicy";
 import {
   cancelTimeCapsule,
   createTimeCapsule,
@@ -17,6 +18,8 @@ export function useMyTimeCapsules() {
   return useQuery({
     queryKey: timeCapsuleQueryKeys.mine(),
     queryFn: listMyTimeCapsules,
+    staleTime: queryStaleTime.medium,
+    gcTime: queryGcTime.medium,
   });
 }
 

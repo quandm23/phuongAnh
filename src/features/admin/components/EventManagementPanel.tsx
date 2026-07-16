@@ -10,6 +10,24 @@ import {
   Trash2,
   Users,
 } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  AdminActionButton,
+  AdminStatCard,
+  AdminStatGrid,
+  AdminStatusBadge,
+} from "@/features/admin/components/AdminDesignSystem";
+import { AdminConfirmReasonDialog, AdminMediaUploadField } from "@/features/admin/components/AdminFormKit";
+import {
+  AdminTableEmpty,
+  AdminTableFilter,
+  AdminTableHeader,
+  AdminTableList,
+  AdminTableRow,
+  AdminTableToolbar,
+} from "@/shared/components/AdminTableSystem";
 import { PixelQrCode } from "@/shared/components/PixelQrCode";
 import type {
   Event,
@@ -85,28 +103,28 @@ function normalizeSpeakerList(value: string) {
 function getStatusTone(status: EventStatus) {
   switch (status) {
     case "draft":
-      return "border-slate-200 bg-slate-100 text-slate-700";
+      return "border-border bg-muted text-muted-foreground";
     case "registering":
-      return "border-emerald-200 bg-emerald-50 text-emerald-800";
+      return "border-border bg-primary-soft text-primary";
     case "upcoming":
-      return "border-sky-200 bg-sky-50 text-sky-800";
+      return "border-info/25 bg-info/10 text-info";
     case "ended":
-      return "border-gray-200 bg-gray-100 text-gray-700";
+      return "border-border bg-muted text-muted-foreground";
     default:
-      return "border-slate-200 bg-slate-100 text-slate-700";
+      return "border-border bg-muted text-muted-foreground";
   }
 }
 
 function getAttendanceTone(status: EventAttendanceStatus) {
   switch (status) {
     case "ATTENDED":
-      return "border-emerald-200 bg-emerald-50 text-emerald-800";
+      return "border-border bg-primary-soft text-primary";
     case "ABSENT":
-      return "border-rose-200 bg-rose-50 text-rose-700";
+      return "border-destructive/25 bg-destructive/10 text-destructive";
     case "REGISTERED":
-      return "border-amber-200 bg-amber-50 text-amber-700";
+      return "border-warning/25 bg-warning/10 text-warning";
     default:
-      return "border-slate-200 bg-slate-100 text-slate-700";
+      return "border-border bg-muted text-muted-foreground";
   }
 }
 
@@ -135,6 +153,7 @@ export function EventManagementPanel({
   const [selectedEventId, setSelectedEventId] = useState<string | null>(events[0]?.id ?? null);
   const [editorMode, setEditorMode] = useState<EditorMode>(events.length > 0 ? "edit" : "create");
   const [draft, setDraft] = useState<EventDraft>(() => (events[0] ? toDraft(events[0]) : createBlankDraft()));
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
   const filteredEvents = useMemo(() => {
     const normalizedQuery = searchQuery.trim().toLowerCase();
@@ -261,13 +280,9 @@ export function EventManagementPanel({
       return;
     }
 
-    const confirmed = window.confirm(`Xóa sự kiện "${selectedEvent.name}"? Thao tác này cũng sẽ xóa trạng thái đăng ký cục bộ trong phiên frontend hiện tại.`);
-    if (!confirmed) {
-      return;
-    }
-
     const remainingEvents = events.filter((event) => event.id !== selectedEvent.id);
     await onDeleteEvent(selectedEvent.id);
+    setDeleteDialogOpen(false);
 
     if (remainingEvents[0]) {
       setSelectedEventId(remainingEvents[0].id);
@@ -282,147 +297,114 @@ export function EventManagementPanel({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-[0.24em] text-gray-400">Quản lý sự kiện</p>
-          <h3 className="mt-2 text-2xl font-bold tracking-tight text-gray-900">Vận hành sự kiện từ một không gian làm việc</h3>
-          <p className="mt-2 max-w-3xl text-sm leading-relaxed text-gray-500">
-            Giai đoạn này bao gồm CRUD sự kiện, lập agenda, theo dõi đăng ký, rà soát vé QR và cập nhật điểm danh.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={handleStartCreate}
-          className="inline-flex items-center gap-2 rounded-2xl bg-[#014D2D] px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-[#0A5C36]"
-        >
-          <Plus className="h-4 w-4" />
-          Tạo sự kiện mới
-        </button>
-      </div>
+      <AdminTableHeader
+        eyebrow="Quản lý sự kiện"
+        title="Vận hành sự kiện từ một không gian làm việc"
+        description="Giai đoạn này bao gồm CRUD sự kiện, lập agenda, theo dõi đăng ký, rà soát vé QR và cập nhật điểm danh."
+        meta={
+          <AdminActionButton type="button" onClick={handleStartCreate} className="h-10 px-3">
+            <Plus className="h-4 w-4" />
+            Tạo mới
+          </AdminActionButton>
+        }
+      />
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-[24px] border border-gray-100 bg-[#FAF9F6] p-4">
-          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">Sự kiện</p>
-          <p className="mt-3 text-3xl font-extrabold tracking-tight text-gray-900">{events.length}</p>
-        </div>
-        <div className="rounded-[24px] border border-gray-100 bg-[#FAF9F6] p-4">
-          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">Đăng ký</p>
-          <p className="mt-3 text-3xl font-extrabold tracking-tight text-gray-900">{totalRegistrations}</p>
-        </div>
-        <div className="rounded-[24px] border border-gray-100 bg-[#FAF9F6] p-4">
-          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">Đã tham dự</p>
-          <p className="mt-3 text-3xl font-extrabold tracking-tight text-gray-900">{totalAttendance}</p>
-        </div>
-        <div className="rounded-[24px] border border-gray-100 bg-[#FAF9F6] p-4">
-          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">Đang mở đăng ký</p>
-          <p className="mt-3 text-3xl font-extrabold tracking-tight text-gray-900">
-            {events.filter((event) => event.status === "registering").length}
-          </p>
-        </div>
-      </div>
+      <AdminStatGrid>
+        <AdminStatCard label="Sự kiện" value={events.length} />
+        <AdminStatCard label="Đăng ký" value={totalRegistrations} tone="primary" />
+        <AdminStatCard label="Đã tham dự" value={totalAttendance} />
+        <AdminStatCard label="Đang mở đăng ký" value={events.filter((event) => event.status === "registering").length} />
+      </AdminStatGrid>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
         <div className="space-y-6 xl:col-span-4">
-          <div className="rounded-[28px] border border-gray-100 bg-[#FAF9F6] p-5">
-            <div className="flex items-start gap-3">
-              <Search className="mt-0.5 h-5 w-5 text-emerald-700" />
-              <div>
-                <p className="text-xs font-bold uppercase tracking-[0.24em] text-gray-400">Bộ lọc hàng đợi</p>
-                <h4 className="mt-2 text-lg font-bold tracking-tight text-gray-900">Tìm bản ghi sự kiện</h4>
-              </div>
-            </div>
-
-            <div className="mt-5 grid grid-cols-1 gap-4">
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold uppercase tracking-wider text-gray-500">Tìm kiếm</label>
-                <input
+          <AdminTableToolbar
+            icon={<Search className="h-5 w-5" aria-hidden="true" />}
+            title="Tìm bản ghi sự kiện"
+          >
+              <AdminTableFilter label="Tìm kiếm" className="lg:col-span-3">
+                <Input
                   type="text"
                   value={searchQuery}
                   onChange={(event) => setSearchQuery(event.target.value)}
                   placeholder="Tên, địa điểm hoặc mô tả"
-                  className="w-full rounded-2xl border border-gray-200 bg-white px-4 py-3 text-sm focus:border-[#014D2D] focus:outline-none"
+                  className="border-border bg-card"
                 />
-              </div>
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold uppercase tracking-wider text-gray-500">Trạng thái</label>
-                <select
+              </AdminTableFilter>
+              <AdminTableFilter label="Trạng thái" className="lg:col-span-3">
+                <NativeSelect
                   value={statusFilter}
                   onChange={(event) => setStatusFilter(event.target.value as EventFilterStatus)}
-                  className="w-full rounded-2xl border border-gray-200 bg-white px-4 py-3 text-sm focus:border-[#014D2D] focus:outline-none"
+                  className="border-border bg-card"
                 >
                   <option value="ALL">Tất cả trạng thái</option>
                   <option value="draft">Bản nháp</option>
                   <option value="registering">Đang đăng ký</option>
                   <option value="upcoming">Sắp diễn ra</option>
                   <option value="ended">Đã kết thúc</option>
-                </select>
-              </div>
-            </div>
-          </div>
+                </NativeSelect>
+              </AdminTableFilter>
+          </AdminTableToolbar>
 
-          <div className="space-y-4">
+          <AdminTableList>
             {filteredEvents.map((event) => {
               const attendedCount = event.registrations.filter((registration) => registration.attendanceStatus === "ATTENDED").length;
               const isSelected = selectedEventId === event.id && editorMode === "edit";
 
               return (
-                <button
+                <AdminTableRow
                   key={event.id}
-                  type="button"
                   onClick={() => handleSelectEvent(event.id)}
-                  className={`w-full rounded-[28px] border p-5 text-left transition-all ${
-                    isSelected
-                      ? "border-emerald-200 bg-emerald-50/60 shadow-sm"
-                      : "border-gray-100 bg-white hover:border-gray-200 hover:bg-slate-50/70"
-                  }`}
+                  selected={isSelected}
+                  ariaLabel={`Chọn sự kiện ${event.name}`}
                 >
                   <div className="flex items-start justify-between gap-4">
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <h4 className="text-lg font-bold tracking-tight text-gray-900">{event.name}</h4>
-                        <span className={`inline-flex rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.18em] ${getStatusTone(event.status)}`}>
+                        <h4 className="text-body-lg font-bold tracking-title text-foreground">{event.name}</h4>
+                        <AdminStatusBadge className={getStatusTone(event.status)}>
                           {event.status}
-                        </span>
+                        </AdminStatusBadge>
                       </div>
-                      <p className="mt-2 text-sm text-gray-500">{event.location}</p>
+                      <p className="mt-2 text-body-sm text-muted-foreground">{event.location}</p>
                     </div>
-                    <CalendarDays className="h-5 w-5 text-emerald-700" />
+                    <CalendarDays className="h-5 w-5 text-primary" />
                   </div>
 
-                  <div className="mt-4 grid grid-cols-3 gap-2 text-xs">
-                    <div className="rounded-2xl bg-[#FAF9F6] px-3 py-2 text-center">
-                      <p className="font-bold text-gray-900">{event.capacity}</p>
-                      <p className="mt-1 text-gray-500">Sức chứa</p>
+                  <div className="mt-4 grid grid-cols-3 gap-2 text-caption">
+                    <div className="rounded-2xl bg-muted px-3 py-2 text-center">
+                      <p className="font-bold text-foreground">{event.capacity}</p>
+                      <p className="mt-1 text-muted-foreground">Sức chứa</p>
                     </div>
-                    <div className="rounded-2xl bg-[#FAF9F6] px-3 py-2 text-center">
-                      <p className="font-bold text-gray-900">{event.registrations.length}</p>
-                      <p className="mt-1 text-gray-500">Đã đăng ký</p>
+                    <div className="rounded-2xl bg-muted px-3 py-2 text-center">
+                      <p className="font-bold text-foreground">{event.registrations.length}</p>
+                      <p className="mt-1 text-muted-foreground">Đã đăng ký</p>
                     </div>
-                    <div className="rounded-2xl bg-[#FAF9F6] px-3 py-2 text-center">
-                      <p className="font-bold text-gray-900">{attendedCount}</p>
-                      <p className="mt-1 text-gray-500">Đã tham dự</p>
+                    <div className="rounded-2xl bg-muted px-3 py-2 text-center">
+                      <p className="font-bold text-foreground">{attendedCount}</p>
+                      <p className="mt-1 text-muted-foreground">Đã tham dự</p>
                     </div>
                   </div>
-                </button>
+                </AdminTableRow>
               );
             })}
 
             {filteredEvents.length === 0 && (
-              <div className="rounded-[28px] border border-dashed border-gray-200 bg-white p-10 text-center">
-                <CalendarDays className="mx-auto h-12 w-12 text-gray-300" />
-                <h4 className="mt-4 text-xl font-bold text-gray-900">Không có sự kiện trong chế độ xem này</h4>
-                <p className="mt-2 text-sm text-gray-500">Hãy điều chỉnh tìm kiếm, bộ lọc hoặc bắt đầu một bản ghi sự kiện mới.</p>
-              </div>
+              <AdminTableEmpty
+                icon={<CalendarDays className="h-6 w-6" aria-hidden="true" />}
+                title="Không có sự kiện trong chế độ xem này"
+                description="Hãy điều chỉnh tìm kiếm, bộ lọc hoặc bắt đầu một bản ghi sự kiện mới."
+              />
             )}
-          </div>
+          </AdminTableList>
         </div>
 
         <div className="space-y-6 xl:col-span-8">
-          <div className="rounded-[28px] border border-gray-100 bg-white p-5 shadow-sm">
+          <div className="rounded-3xl border border-border bg-card p-5 shadow-sm">
             <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
               <div>
-                <p className="text-xs font-bold uppercase tracking-[0.24em] text-gray-400">Biên tập sự kiện</p>
-                <h4 className="mt-2 text-lg font-bold tracking-tight text-gray-900">
+                <p className="text-caption font-bold tracking-eyebrow text-muted-foreground">Biên tập sự kiện</p>
+                <h4 className="mt-2 text-body-lg font-bold tracking-title text-foreground">
                   {editorMode === "edit" && selectedEvent ? `Đang chỉnh sửa ${selectedEvent.name}` : "Tạo sự kiện mới"}
                 </h4>
               </div>
@@ -430,8 +412,8 @@ export function EventManagementPanel({
                 {editorMode === "edit" && selectedEvent && (
                   <button
                     type="button"
-                    onClick={handleDelete}
-                    className="inline-flex items-center gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-bold text-rose-700 transition-colors hover:bg-rose-100"
+                    onClick={() => setDeleteDialogOpen(true)}
+                    className="inline-flex items-center gap-2 rounded-2xl border border-destructive/25 bg-destructive/10 px-4 py-3 text-body-sm font-bold text-destructive transition-colors hover:bg-destructive/10"
                   >
                     <Trash2 className="h-4 w-4" />
                     Xóa
@@ -441,8 +423,8 @@ export function EventManagementPanel({
                   type="button"
                   onClick={handleSave}
                   disabled={!canSave || saving}
-                  className={`rounded-2xl px-4 py-3 text-sm font-bold transition-colors ${
-                    canSave ? "bg-[#014D2D] text-white hover:bg-[#0A5C36]" : "bg-slate-100 text-slate-400"
+                  className={`rounded-xl px-4 py-3 text-body-sm font-semibold transition-colors ${
+                    canSave ? "bg-primary text-primary-foreground hover:bg-primary-hover" : "bg-muted text-muted-foreground/70"
                   }`}
                 >
                   {editorMode === "edit" ? "Lưu thay đổi" : "Tạo sự kiện"}
@@ -452,115 +434,116 @@ export function EventManagementPanel({
 
             <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
               <div className="space-y-1.5 md:col-span-2">
-                <label className="text-xs font-semibold uppercase tracking-wider text-gray-500">Event name</label>
-                <input
+                <label className="text-body-sm font-semibold text-foreground">Tên sự kiện</label>
+                <Input
                   type="text"
                   value={draft.name}
                   onChange={(event) => handleDraftChange("name", event.target.value)}
-                  className="w-full rounded-2xl border border-gray-200 px-4 py-3 text-sm focus:border-[#014D2D] focus:outline-none"
+                  className="border-border"
                 />
               </div>
 
               <div className="space-y-1.5 md:col-span-2">
-                <label className="text-xs font-semibold uppercase tracking-wider text-gray-500">Description</label>
-                <textarea
+                <label className="text-body-sm font-semibold text-foreground">Mô tả</label>
+                <Textarea
                   rows={4}
                   value={draft.desc}
                   onChange={(event) => handleDraftChange("desc", event.target.value)}
-                  className="w-full rounded-2xl border border-gray-200 px-4 py-3 text-sm focus:border-[#014D2D] focus:outline-none"
+                  className="border-border"
                 />
               </div>
 
-              <div className="space-y-1.5 md:col-span-2">
-                <label className="text-xs font-semibold uppercase tracking-wider text-gray-500">URL ảnh bìa</label>
-                <input
-                  type="url"
+              <div className="md:col-span-2">
+                <AdminMediaUploadField
+                  id="legacy-event-cover"
+                  label="Ảnh bìa"
                   value={draft.image}
-                  onChange={(event) => handleDraftChange("image", event.target.value)}
-                  className="w-full rounded-2xl border border-gray-200 px-4 py-3 text-sm focus:border-[#014D2D] focus:outline-none"
+                  onChange={(value) => handleDraftChange("image", value)}
+                  helper="Chọn ảnh từ thiết bị. Hệ thống sẽ tự động tải lên và lưu."
+                  previewAlt={draft.name || "Ảnh bìa sự kiện"}
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold uppercase tracking-wider text-gray-500">Thời gian bắt đầu</label>
-                <input
+                <label className="text-body-sm font-semibold text-foreground">Thời gian bắt đầu</label>
+                <Input
                   type="datetime-local"
                   value={draft.startAt.slice(0, 16)}
                   onChange={(event) => handleDraftChange("startAt", event.target.value)}
-                  className="w-full rounded-2xl border border-gray-200 px-4 py-3 text-sm focus:border-[#014D2D] focus:outline-none"
+                  className="border-border"
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold uppercase tracking-wider text-gray-500">Thời gian kết thúc</label>
-                <input
+                <label className="text-body-sm font-semibold text-foreground">Thời gian kết thúc</label>
+                <Input
                   type="datetime-local"
                   value={draft.endAt.slice(0, 16)}
                   onChange={(event) => handleDraftChange("endAt", event.target.value)}
-                  className="w-full rounded-2xl border border-gray-200 px-4 py-3 text-sm focus:border-[#014D2D] focus:outline-none"
+                  className="border-border"
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold uppercase tracking-wider text-gray-500">Hạn đăng ký</label>
-                <input
+                <label className="text-body-sm font-semibold text-foreground">Hạn đăng ký</label>
+                <Input
                   type="datetime-local"
                   value={draft.registrationDeadline.slice(0, 16)}
                   onChange={(event) => handleDraftChange("registrationDeadline", event.target.value)}
-                  className="w-full rounded-2xl border border-gray-200 px-4 py-3 text-sm focus:border-[#014D2D] focus:outline-none"
+                  className="border-border"
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold uppercase tracking-wider text-gray-500">Sức chứa</label>
-                <input
+                <label className="text-body-sm font-semibold text-foreground">Sức chứa</label>
+                <Input
                   type="number"
                   min={1}
                   value={draft.capacity}
                   onChange={(event) => handleDraftChange("capacity", Number(event.target.value) || 0)}
-                  className="w-full rounded-2xl border border-gray-200 px-4 py-3 text-sm focus:border-[#014D2D] focus:outline-none"
+                  className="border-border"
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold uppercase tracking-wider text-gray-500">Trạng thái</label>
-                <select
+                <label className="text-body-sm font-semibold text-foreground">Trạng thái</label>
+                <NativeSelect
                   value={draft.status}
                   onChange={(event) => handleDraftChange("status", event.target.value as EventStatus)}
-                  className="w-full rounded-2xl border border-gray-200 bg-white px-4 py-3 text-sm focus:border-[#014D2D] focus:outline-none"
+                  className="border-border bg-card"
                 >
                   <option value="draft">Bản nháp</option>
                   <option value="registering">Đang mở đăng ký</option>
                   <option value="upcoming">Sắp diễn ra</option>
                   <option value="ended">Đã kết thúc</option>
-                </select>
+                </NativeSelect>
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold uppercase tracking-wider text-gray-500">Nhãn chi phí</label>
-                <input
+                <label className="text-body-sm font-semibold text-foreground">Nhãn chi phí</label>
+                <Input
                   type="text"
                   value={draft.cost}
                   onChange={(event) => handleDraftChange("cost", event.target.value)}
-                  className="w-full rounded-2xl border border-gray-200 px-4 py-3 text-sm focus:border-[#014D2D] focus:outline-none"
+                  className="border-border"
                 />
               </div>
               <div className="space-y-1.5 md:col-span-2">
-                <label className="text-xs font-semibold uppercase tracking-wider text-gray-500">Địa điểm</label>
-                <input
+                <label className="text-body-sm font-semibold text-foreground">Địa điểm</label>
+                <Input
                   type="text"
                   value={draft.location}
                   onChange={(event) => handleDraftChange("location", event.target.value)}
-                  className="w-full rounded-2xl border border-gray-200 px-4 py-3 text-sm focus:border-[#014D2D] focus:outline-none"
+                  className="border-border"
                 />
               </div>
             </div>
 
-            <div className="mt-6 rounded-[28px] border border-gray-100 bg-[#FAF9F6] p-5">
+            <div className="mt-6 rounded-3xl border border-border bg-muted p-5">
               <div className="flex items-center justify-between gap-4">
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-[0.24em] text-gray-400">Lịch trình</p>
-                  <h5 className="mt-2 text-lg font-bold tracking-tight text-gray-900">Lên luồng nội dung phiên</h5>
+                  <p className="text-caption font-bold tracking-eyebrow text-muted-foreground">Lịch trình</p>
+                  <h5 className="mt-2 text-body-lg font-bold tracking-title text-foreground">Lên luồng nội dung phiên</h5>
                 </div>
                 <button
                   type="button"
                   onClick={handleAddAgendaItem}
-                  className="inline-flex items-center gap-2 rounded-2xl border border-gray-200 bg-white px-4 py-3 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-50"
+                  className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-3 text-body-sm font-semibold text-muted-foreground transition-colors hover:bg-primary-soft/60"
                 >
                   <Plus className="h-4 w-4" />
                   Thêm mục
@@ -569,50 +552,50 @@ export function EventManagementPanel({
 
               <div className="mt-5 space-y-4">
                 {draft.agenda.map((item, index) => (
-                  <div key={item.id} className="rounded-[24px] border border-gray-100 bg-white p-4 shadow-sm">
+                  <div key={item.id} className="rounded-2xl border border-border bg-card p-4 shadow-sm">
                     <div className="flex items-center justify-between gap-3">
-                      <p className="text-sm font-bold text-gray-900">Mục agenda {index + 1}</p>
+                      <p className="text-body-sm font-bold text-foreground">Mục agenda {index + 1}</p>
                       <button
                         type="button"
                         onClick={() => handleRemoveAgendaItem(item.id)}
-                        className="text-xs font-bold text-rose-600 transition-colors hover:text-rose-700"
+                        className="text-caption font-bold text-destructive transition-colors hover:text-destructive"
                       >
                         Xóa
                       </button>
                     </div>
                     <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
-                      <input
+                      <Input
                         type="time"
                         value={item.startTime}
                         onChange={(event) => handleAgendaChange(item.id, "startTime", event.target.value)}
-                        className="w-full rounded-2xl border border-gray-200 px-4 py-3 text-sm focus:border-[#014D2D] focus:outline-none"
+                        className="border-border"
                       />
-                      <input
+                      <Input
                         type="time"
                         value={item.endTime}
                         onChange={(event) => handleAgendaChange(item.id, "endTime", event.target.value)}
-                        className="w-full rounded-2xl border border-gray-200 px-4 py-3 text-sm focus:border-[#014D2D] focus:outline-none"
+                        className="border-border"
                       />
-                      <input
+                      <Input
                         type="text"
                         value={item.title}
                         onChange={(event) => handleAgendaChange(item.id, "title", event.target.value)}
                         placeholder="Tiêu đề phiên"
-                        className="w-full rounded-2xl border border-gray-200 px-4 py-3 text-sm focus:border-[#014D2D] focus:outline-none md:col-span-2"
+                        className="border-border md:col-span-2"
                       />
-                      <textarea
+                      <Textarea
                         rows={3}
                         value={item.description}
                         onChange={(event) => handleAgendaChange(item.id, "description", event.target.value)}
                         placeholder="Nội dung chính của mục agenda"
-                        className="w-full rounded-2xl border border-gray-200 px-4 py-3 text-sm focus:border-[#014D2D] focus:outline-none md:col-span-2"
+                        className="border-border md:col-span-2"
                       />
-                      <input
+                      <Input
                         type="text"
                         value={item.speaker ?? ""}
                         onChange={(event) => handleAgendaChange(item.id, "speaker", event.target.value)}
                         placeholder="Diễn giả hoặc người phụ trách"
-                        className="w-full rounded-2xl border border-gray-200 px-4 py-3 text-sm focus:border-[#014D2D] focus:outline-none md:col-span-2"
+                        className="border-border md:col-span-2"
                       />
                     </div>
                   </div>
@@ -620,48 +603,48 @@ export function EventManagementPanel({
               </div>
             </div>
 
-            <div className="mt-6 rounded-[28px] border border-gray-100 bg-[#FAF9F6] p-5">
-              <p className="text-xs font-bold uppercase tracking-[0.24em] text-gray-400">Diễn giả</p>
-              <p className="mt-2 text-sm text-gray-500">Nhập mỗi diễn giả hoặc người dẫn trên một dòng.</p>
-              <textarea
+            <div className="mt-6 rounded-3xl border border-border bg-muted p-5">
+              <p className="text-caption font-bold tracking-eyebrow text-muted-foreground">Diễn giả</p>
+              <p className="mt-2 text-body-sm text-muted-foreground">Nhập mỗi diễn giả hoặc người dẫn trên một dòng.</p>
+              <Textarea
                 rows={4}
                 value={draft.speakers.join("\n")}
                 onChange={(event) => handleDraftChange("speakers", normalizeSpeakerList(event.target.value))}
-                className="mt-4 w-full rounded-2xl border border-gray-200 bg-white px-4 py-3 text-sm focus:border-[#014D2D] focus:outline-none"
+                className="mt-4 border-border bg-card"
                 placeholder="Diễn giả 1&#10;Diễn giả 2"
               />
             </div>
           </div>
 
-          <div className="rounded-[28px] border border-gray-100 bg-white p-5 shadow-sm">
+          <div className="rounded-3xl border border-border bg-card p-5 shadow-sm">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-xs font-bold uppercase tracking-[0.24em] text-gray-400">Hàng đợi điểm danh</p>
-                <h4 className="mt-2 text-lg font-bold tracking-tight text-gray-900">
+                <p className="text-caption font-bold tracking-eyebrow text-muted-foreground">Hàng đợi điểm danh</p>
+                <h4 className="mt-2 text-body-lg font-bold tracking-title text-foreground">
                   {selectedEvent ? `${selectedEvent.registrations.length} vé cho ${selectedEvent.name}` : "Chọn sự kiện để xem vé"}
                 </h4>
               </div>
-              <QrCode className="h-5 w-5 text-emerald-600" />
+              <QrCode className="h-5 w-5 text-primary" />
             </div>
 
             {selectedEvent ? (
               <div className="mt-5 space-y-4">
                 {selectedEvent.registrations.length > 0 ? (
                   selectedEvent.registrations.map((registration) => (
-                    <div key={registration.id} className="rounded-[24px] border border-gray-100 bg-[#FAF9F6] p-4">
+                    <div key={registration.id} className="rounded-2xl border border-border bg-muted p-4">
                       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[100px_minmax(0,1fr)]">
                         <PixelQrCode
                           code={registration.qrCode}
-                          className="rounded-[22px] border border-gray-200 bg-white p-2.5 shadow-sm"
+                          className="rounded-2xl border border-border bg-card p-2.5 shadow-sm"
                         />
                         <div className="space-y-4">
                           <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
                             <div>
-                              <h5 className="text-base font-bold text-gray-900">{registration.scholarName}</h5>
-                              <p className="mt-1 text-sm text-gray-500">{registration.scholarEmail}</p>
-                              <p className="mt-2 font-mono text-xs font-semibold text-gray-600">{registration.qrCode}</p>
+                              <h5 className="text-body font-bold text-foreground">{registration.scholarName}</h5>
+                              <p className="mt-1 text-body-sm text-muted-foreground">{registration.scholarEmail}</p>
+                              <p className="mt-2 font-mono text-caption font-semibold text-muted-foreground">{registration.qrCode}</p>
                             </div>
-                            <span className={`inline-flex rounded-full border px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.18em] ${getAttendanceTone(registration.attendanceStatus)}`}>
+                            <span className={`inline-flex rounded-full border px-3 py-1.5 text-caption font-bold uppercase tracking-eyebrow ${getAttendanceTone(registration.attendanceStatus)}`}>
                               {getAttendanceStatusLabel(registration.attendanceStatus)}
                             </span>
                           </div>
@@ -670,10 +653,10 @@ export function EventManagementPanel({
                             {(["REGISTERED", "ATTENDED", "ABSENT"] as EventAttendanceStatus[]).map((status) => (
                               <span
                                 key={status}
-                                className={`rounded-2xl px-3 py-2 text-xs font-bold ${
+                                className={`rounded-2xl px-3 py-2 text-caption font-bold ${
                                   registration.attendanceStatus === status
-                                    ? "bg-[#014D2D] text-white"
-                                    : "border border-gray-200 bg-white text-gray-600"
+                                    ? "bg-primary text-primary-foreground"
+                                    : "border border-border bg-card text-muted-foreground"
                                 }`}
                               >
                                 {getAttendanceStatusLabel(status)}
@@ -685,23 +668,38 @@ export function EventManagementPanel({
                     </div>
                   ))
                 ) : (
-                  <div className="rounded-[24px] border border-dashed border-gray-200 bg-white p-10 text-center">
-                    <Users className="mx-auto h-10 w-10 text-gray-300" />
-                    <h5 className="mt-4 text-lg font-bold text-gray-900">Chưa có đăng ký</h5>
-                    <p className="mt-2 text-sm text-gray-500">Khi học giả đăng ký, vé và điều khiển điểm danh sẽ xuất hiện tại đây.</p>
+                  <div className="rounded-2xl border border-dashed border-border bg-card p-6 text-center">
+                    <Users className="mx-auto h-10 w-10 text-border" />
+                    <h5 className="mt-4 text-body-lg font-bold text-foreground">Chưa có đăng ký</h5>
+                    <p className="mt-2 text-body-sm text-muted-foreground">Khi học giả đăng ký, vé và điều khiển điểm danh sẽ xuất hiện tại đây.</p>
                   </div>
                 )}
               </div>
             ) : (
-              <div className="mt-5 rounded-[24px] border border-dashed border-gray-200 bg-[#FAF9F6] p-10 text-center">
-                <Clock3 className="mx-auto h-10 w-10 text-gray-300" />
-                <h5 className="mt-4 text-lg font-bold text-gray-900">Tạo hoặc chọn sự kiện</h5>
-                <p className="mt-2 text-sm text-gray-500">Không gian đăng ký và điểm danh sẽ hoạt động khi có một sự kiện được chọn.</p>
+              <div className="mt-5 rounded-2xl border border-dashed border-border bg-muted p-6 text-center">
+                <Clock3 className="mx-auto h-10 w-10 text-border" />
+                <h5 className="mt-4 text-body-lg font-bold text-foreground">Tạo hoặc chọn sự kiện</h5>
+                <p className="mt-2 text-body-sm text-muted-foreground">Không gian đăng ký và điểm danh sẽ hoạt động khi có một sự kiện được chọn.</p>
               </div>
             )}
           </div>
         </div>
       </div>
+      <AdminConfirmReasonDialog
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        title="Xóa sự kiện"
+        description={selectedEvent ? `Bạn đang xóa sự kiện "${selectedEvent.name}". Thao tác này cũng sẽ xóa trạng thái đăng ký cục bộ trong phiên frontend hiện tại.` : "Bạn đang xóa sự kiện."}
+        confirmLabel="Xóa sự kiện"
+        destructive
+        reasonLabel="Ghi chú nội bộ"
+        reasonPlaceholder="Ví dụ: Sự kiện bị hủy hoặc nhập trùng..."
+        reasonHelper="Ghi chú chỉ dùng để xác nhận thao tác trong giao diện, không thay đổi API hiện có."
+        onConfirm={() => {
+          void handleDelete();
+        }}
+        pending={saving}
+      />
     </div>
   );
 }

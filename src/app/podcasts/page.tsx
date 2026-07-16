@@ -1,12 +1,13 @@
-﻿"use client";
+import type { Metadata } from "next";
+import { PodcastsRouteClient } from "@/app/podcasts/PodcastsRouteClient";
 
-import { motion } from "motion/react";
-import { PodcastsPage } from "@/features/podcasts/components/PodcastsPage";
+export const revalidate = 300;
+
+export const metadata: Metadata = {
+  title: "YOU RADIO | YOU BELONG",
+  description: "Lắng nghe podcast và câu chuyện cộng đồng từ YOU RADIO.",
+};
 
 export default function PodcastsRoute() {
-  return (
-    <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
-      <PodcastsPage />
-    </motion.div>
-  );
+  return <PodcastsRouteClient />;
 }

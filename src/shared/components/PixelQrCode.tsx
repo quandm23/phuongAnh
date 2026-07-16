@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useMemo } from "react";
 
@@ -32,22 +32,22 @@ function createMatrix(code: string) {
 export function PixelQrCode({
   code,
   label = "Mã QR vé sự kiện",
-  className = "rounded-[24px] border border-gray-200 bg-white p-3",
-  cellClassName = "bg-gray-900",
+  className = "rounded-2xl border border-border bg-card p-3",
+  cellClassName = "bg-foreground",
 }: PixelQrCodeProps) {
   const matrix = useMemo(() => createMatrix(code), [code]);
 
   return (
     <div className={className} aria-label={label} role="img">
       <div
-        className="grid gap-[2px] rounded-2xl bg-white"
+        className="grid gap-[2px] rounded-2xl bg-card"
         style={{ gridTemplateColumns: `repeat(${matrix.length}, minmax(0, 1fr))` }}
       >
         {matrix.flatMap((row, rowIndex) =>
           row.map((filled, columnIndex) => (
             <span
               key={`${rowIndex}-${columnIndex}`}
-              className={`aspect-square rounded-[2px] ${filled ? cellClassName : "bg-transparent"}`}
+              className={`aspect-square rounded-micro ${filled ? cellClassName : "bg-transparent"}`}
             />
           )),
         )}

@@ -1,87 +1,165 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
   :root {
-    /* YOU BELONG - Tinh Hoa Map light theme */
-    --background: 42 45% 97%;
-    --foreground: 222 34% 14%;
+    /* YOU BELONG - Tinh Hoa Map light theme: white, blue, soft cyan */
+    --background: 200 100% 98%;
+    --foreground: 210 62% 16%;
 
     --card: 0 0% 100%;
-    --card-foreground: 222 34% 14%;
+    --card-foreground: 210 62% 16%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 222 34% 14%;
+    --popover-foreground: 210 62% 16%;
 
-    --primary: 155 97% 15%;
+    --primary: 213 85% 45%;
     --primary-foreground: 0 0% 100%;
+    --primary-hover: 213 84% 38%;
+    --primary-active: 212 85% 30%;
+    --primary-soft: 213 100% 95%;
 
-    --secondary: 42 91% 55%;
-    --secondary-foreground: 150 80% 10%;
+    --secondary: 187 73% 49%;
+    --secondary-foreground: 210 62% 16%;
+    --secondary-hover: 187 79% 42%;
+    --secondary-soft: 186 88% 95%;
 
-    --accent: 164 75% 36%;
-    --accent-foreground: 0 0% 100%;
+    --accent: 187 87% 53%;
+    --accent-foreground: 210 62% 16%;
+    --accent-soft: 190 100% 96%;
 
-    --muted: 210 28% 95%;
-    --muted-foreground: 218 14% 43%;
+    --muted: 205 48% 96%;
+    --muted-foreground: 208 24% 49%;
 
-    --destructive: 0 74% 52%;
+    --destructive: 358 76% 59%;
     --destructive-foreground: 0 0% 100%;
 
-    --success: 160 72% 34%;
+    --success: 159 77% 37%;
     --success-foreground: 0 0% 100%;
 
-    --warning: 42 91% 55%;
-    --warning-foreground: 150 80% 10%;
+    --warning: 38 92% 50%;
+    --warning-foreground: 210 62% 16%;
 
-    --border: 214 24% 88%;
-    --input: 214 24% 88%;
-    --ring: 160 72% 34%;
+    --info: 213 85% 56%;
+    --info-foreground: 0 0% 100%;
+
+    --overlay: 210 62% 16%;
+    --border: 201 56% 90%;
+    --input: 201 56% 90%;
+    --ring: 191 100% 75%;
 
     --radius: 0.875rem;
+    --radius-micro: 0.125rem;
+    --radius-sm: 0.625rem;
+    --radius-md: 0.75rem;
+    --radius-lg: 0.875rem;
+    --radius-xl: 1rem;
+    --radius-2xl: 1.25rem;
+    --radius-3xl: 1.5rem;
+    --radius-4xl: 1.75rem;
+    --radius-hero: 2rem;
+    --radius-blob-a: 58% 42% 58% 42%;
+    --radius-blob-b: 60% 40% 54% 46%;
+    --radius-blob-c: 48% 52% 45% 55%;
+    --radius-blob-d: 42% 58% 44% 56%;
+    --radius-blob-e: 45% 55% 50% 50%;
 
-    --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
-    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    --tracking-eyebrow: 0.12em;
+    --tracking-eyebrow-wide: 0.16em;
+    --tracking-title: -0.03em;
+
+    --shadow-xs: 0 1px 2px hsl(213 85% 20% / 0.04);
+    --shadow-sm: 0 3px 10px hsl(213 85% 20% / 0.05);
+    --shadow-md: 0 10px 24px hsl(213 85% 20% / 0.07);
+    --shadow-elevated: 0 18px 44px hsl(213 85% 20% / 0.08);
+    --shadow-card: 0 10px 30px hsl(213 85% 45% / 0.06);
+    --shadow-glow: 0 16px 42px hsl(187 87% 53% / 0.16);
+    --shadow-map-filter: 0 12px 34px hsl(var(--primary) / 0.12);
+
+    --gradient-page: linear-gradient(180deg, hsl(var(--card)) 0%, hsl(var(--background)) 52%, hsl(var(--accent-soft)) 100%);
+    --gradient-hero: linear-gradient(135deg, hsl(var(--card)) 0%, hsl(var(--accent-soft)) 48%, hsl(var(--primary-soft)) 100%);
+    --gradient-surface: linear-gradient(180deg, hsl(var(--card)) 0%, hsl(var(--background)) 100%);
+    --gradient-panel: linear-gradient(135deg, hsl(var(--card)) 0%, hsl(var(--background)) 62%, hsl(var(--primary-soft)) 100%);
+    --gradient-media: linear-gradient(135deg, hsl(var(--primary-soft)) 0%, hsl(var(--secondary-soft)) 100%);
+    --gradient-memory: radial-gradient(circle at 30% 25%, hsl(var(--secondary) / 0.20), transparent 32%), var(--gradient-hero);
+    --gradient-map-grid:
+      linear-gradient(to right, hsl(var(--primary) / 0.08) 1px, transparent 1px),
+      linear-gradient(to bottom, hsl(var(--primary) / 0.08) 1px, transparent 1px);
+    --gradient-scrim: linear-gradient(to top, hsl(var(--foreground) / 0.65), hsl(var(--foreground) / 0.10), transparent);
+    --gradient-scrim-strong: linear-gradient(to top, hsl(var(--foreground) / 0.72), hsl(var(--foreground) / 0.22), transparent);
+
+    --ease-premium: cubic-bezier(0.22, 1, 0.36, 1);
+    --duration-fast: 160ms;
+    --duration-normal: 240ms;
+    --duration-slow: 420ms;
   }
 
   .dark {
-    /* YOU BELONG - Tinh Hoa Map dark theme */
-    --background: 152 30% 6%;
-    --foreground: 210 22% 96%;
+    /* Night study mode: blue-first, never dark enterprise */
+    --background: 207 72% 10%;
+    --foreground: 200 100% 98%;
 
-    --card: 154 22% 9%;
-    --card-foreground: 210 22% 96%;
+    --card: 206 66% 15%;
+    --card-foreground: 200 100% 98%;
 
-    --popover: 154 22% 9%;
-    --popover-foreground: 210 22% 96%;
+    --popover: 206 66% 15%;
+    --popover-foreground: 200 100% 98%;
 
-    --primary: 160 72% 38%;
-    --primary-foreground: 152 30% 6%;
+    --primary: 207 100% 70%;
+    --primary-foreground: 207 72% 10%;
+    --primary-hover: 205 100% 76%;
+    --primary-active: 207 100% 62%;
+    --primary-soft: 207 64% 22%;
 
-    --secondary: 38 92% 54%;
-    --secondary-foreground: 152 30% 6%;
+    --secondary: 187 92% 69%;
+    --secondary-foreground: 207 72% 10%;
+    --secondary-hover: 187 92% 76%;
+    --secondary-soft: 188 52% 21%;
 
-    --accent: 164 64% 45%;
-    --accent-foreground: 152 30% 6%;
+    --accent: 187 92% 69%;
+    --accent-foreground: 207 72% 10%;
+    --accent-soft: 188 52% 21%;
 
-    --muted: 156 14% 14%;
-    --muted-foreground: 215 16% 65%;
+    --muted: 206 50% 18%;
+    --muted-foreground: 201 54% 82%;
 
-    --destructive: 0 72% 51%;
+    --destructive: 351 95% 72%;
     --destructive-foreground: 0 0% 100%;
 
-    --success: 160 72% 38%;
-    --success-foreground: 152 30% 6%;
+    --success: 158 64% 52%;
+    --success-foreground: 207 72% 10%;
 
-    --warning: 38 92% 54%;
-    --warning-foreground: 152 30% 6%;
+    --warning: 38 92% 56%;
+    --warning-foreground: 207 72% 10%;
 
-    --border: 156 14% 18%;
-    --input: 156 14% 18%;
-    --ring: 160 72% 38%;
+    --info: 211 100% 69%;
+    --info-foreground: 207 72% 10%;
+
+    --overlay: 207 72% 5%;
+    --border: 199 50% 26%;
+    --input: 199 50% 26%;
+    --ring: 187 92% 69%;
+
+    --shadow-xs: 0 1px 2px hsl(207 72% 5% / 0.18);
+    --shadow-sm: 0 3px 10px hsl(207 72% 5% / 0.18);
+    --shadow-md: 0 10px 24px hsl(207 72% 5% / 0.24);
+    --shadow-elevated: 0 18px 44px hsl(207 72% 5% / 0.30);
+    --shadow-card: 0 10px 30px hsl(207 72% 5% / 0.22);
+    --shadow-glow: 0 16px 42px hsl(187 92% 69% / 0.14);
+    --shadow-map-filter: 0 12px 34px hsl(var(--overlay) / 0.30);
+
+    --gradient-page: linear-gradient(180deg, hsl(var(--background)) 0%, hsl(var(--card)) 48%, hsl(var(--muted)) 100%);
+    --gradient-hero: linear-gradient(135deg, hsl(var(--card)) 0%, hsl(var(--muted)) 48%, hsl(var(--primary-soft)) 100%);
+    --gradient-surface: linear-gradient(180deg, hsl(var(--card)) 0%, hsl(var(--background)) 100%);
+    --gradient-panel: linear-gradient(135deg, hsl(var(--card)) 0%, hsl(var(--background)) 62%, hsl(var(--primary-soft)) 100%);
+    --gradient-media: linear-gradient(135deg, hsl(var(--primary-soft)) 0%, hsl(var(--secondary-soft)) 100%);
+    --gradient-memory: radial-gradient(circle at 30% 25%, hsl(var(--secondary) / 0.14), transparent 32%), var(--gradient-hero);
+    --gradient-map-grid:
+      linear-gradient(to right, hsl(var(--primary) / 0.10) 1px, transparent 1px),
+      linear-gradient(to bottom, hsl(var(--primary) / 0.10) 1px, transparent 1px);
+    --gradient-scrim: linear-gradient(to top, hsl(var(--overlay) / 0.72), hsl(var(--overlay) / 0.22), transparent);
+    --gradient-scrim-strong: linear-gradient(to top, hsl(var(--overlay) / 0.80), hsl(var(--overlay) / 0.30), transparent);
   }
 
   * {
@@ -96,17 +174,99 @@
     @apply bg-background text-foreground antialiased;
     min-height: 100vh;
     font-family: var(--font-sans);
-    background:
-      linear-gradient(180deg, hsl(42 45% 98%) 0%, hsl(150 28% 96%) 48%, hsl(210 28% 97%) 100%);
-  }
-
-  .dark body {
-    background:
-      linear-gradient(180deg, hsl(152 30% 6%) 0%, hsl(158 28% 8%) 48%, hsl(213 28% 8%) 100%);
+    background: var(--gradient-page);
   }
 
   ::selection {
     @apply bg-accent text-accent-foreground;
+  }
+
+  :focus-visible {
+    outline: none;
+  }
+
+  :where(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file'])),
+  :where(textarea),
+  :where(select) {
+    @apply rounded-xl border border-input bg-background text-sm text-foreground shadow-xs transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/35 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  :where(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file'])),
+  :where(select) {
+    @apply h-10 px-3 py-2;
+  }
+
+  :where(textarea) {
+    @apply min-h-24 px-3 py-2 leading-relaxed;
+  }
+
+  input[type='checkbox'],
+  input[type='radio'] {
+    @apply border border-input bg-background text-primary shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/35 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  input[type='checkbox'] {
+    @apply h-5 w-5 rounded-md;
+  }
+
+  input[type='radio'] {
+    @apply h-5 w-5 rounded-full;
+  }
+
+  button {
+    @apply transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/35 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  button[aria-label] {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+}
+
+@layer utilities {
+  .bg-page-gradient {
+    background: var(--gradient-page);
+  }
+
+  .bg-hero-gradient {
+    background: var(--gradient-hero);
+  }
+
+  .bg-surface-gradient {
+    background: var(--gradient-surface);
+  }
+
+  .bg-panel-gradient {
+    background: var(--gradient-panel);
+  }
+
+  .bg-media-gradient {
+    background: var(--gradient-media);
+  }
+
+  .bg-memory-gradient {
+    background: var(--gradient-memory);
+  }
+
+  .bg-map-grid {
+    background-image: var(--gradient-map-grid);
+    background-size: 32px 32px;
+  }
+
+  .bg-image-scrim {
+    background: var(--gradient-scrim);
+  }
+
+  .bg-image-scrim-strong {
+    background: var(--gradient-scrim-strong);
+  }
+
+  .audio-progress-track {
+    background: linear-gradient(
+      90deg,
+      hsl(var(--primary)) var(--audio-progress, 0%),
+      hsl(var(--primary-soft)) var(--audio-progress, 0%)
+    );
   }
 }
 
@@ -130,4 +290,15 @@
   background: hsl(var(--primary) / 0.42);
   border: 2px solid transparent;
   background-clip: content-box;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
 }

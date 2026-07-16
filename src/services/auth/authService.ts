@@ -2,24 +2,12 @@ import { buildApiUrl } from "@/config/api";
 import { apiRequest, ApiClientError } from "@/services/api/apiClient";
 import {
   getAuthSession,
-  setAuthSession,
   updateAuthScholar,
-  type AuthUserDto,
+  useAuthStore,
 } from "@/services/auth/authStore";
 import type { Scholar } from "@/types/app";
 
 export { ApiClientError };
-
-const DEFAULT_AVATAR_URL =
-  "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80";
-
-interface AuthResponseDto {
-  accessToken: string;
-  refreshToken: string;
-  expiresIn: number;
-  tokenType: string;
-  user: AuthUserDto;
-}
 
 interface RegisterResponseDto {
   email: string;
@@ -27,62 +15,10 @@ interface RegisterResponseDto {
   scholarProfileCreated: boolean;
 }
 
-interface ScholarVerificationDto {
-  status: "PENDING" | "VERIFIED" | "REJECTED";
-  verified: boolean;
-  verifiedAt: string | null;
-}
-
-interface ScholarProfileDto {
-  id: string;
-  userId: string;
-  email: string;
-  fullName: string | null;
-  displayName: string | null;
-  headline: string | null;
-  bio: string | null;
-  avatarUrl: string | null;
-  university: string | null;
-  major: string | null;
-  verification: ScholarVerificationDto;
-}
-
 export interface RegisterResult {
   email: string;
   verificationEmailRequested: boolean;
   scholarProfileCreated: boolean;
-}
-
-function deriveScholarName(email: string) {
-  return email.split("@")[0]?.replace(/[._-]+/g, " ").trim() || "Học giả Tinh Hoa";
-}
-
-function mapScholar(
-  authUser: AuthUserDto,
-  profile: ScholarProfileDto | null,
-  fallbackScholar?: Scholar,
-): Scholar {
-  const verified = profile?.verification?.status === "VERIFIED";
-
-  return {
-    id: profile?.id || fallbackScholar?.id || authUser.id,
-    name: profile?.fullName?.trim() || fallbackScholar?.name || deriveScholarName(authUser.email),
-    avatar: profile?.avatarUrl || fallbackScholar?.avatar || DEFAULT_AVATAR_URL,
-    email: profile?.email || authUser.email,
-    province: fallbackScholar?.province || "Việt Nam",
-    school: profile?.university || fallbackScholar?.school || "Cộng đồng học giả FPT",
-    desiredMajor: profile?.major || fallbackScholar?.desiredMajor || "Hồ sơ chưa cập nhật",
-    interestField: profile?.headline || fallbackScholar?.interestField || "Học giả YOU BELONG",
-    intro: profile?.bio || fallbackScholar?.intro || "Chào mừng bạn đến với cộng đồng YOU BELONG.",
-    direction:
-      fallbackScholar?.direction ||
-      "Cập nhật hồ sơ để hoàn thiện định hướng phát triển của bạn.",
-    verified,
-    badge: verified,
-    qrCode: fallbackScholar?.qrCode,
-    emailScreenshot: fallbackScholar?.emailScreenshot,
-    connections: fallbackScholar?.connections || [],
-  };
 }
 
 export function getStoredAuthSession() {
@@ -94,22 +30,7 @@ export function updateStoredScholar(updatedScholar: Scholar) {
 }
 
 export function clearStoredAuthSession() {
-  setAuthSession(null);
-}
-
-async function fetchMyProfile(accessToken: string) {
-  try {
-    return await apiRequest<ScholarProfileDto>({
-      url: "/api/v1/scholars/me",
-      method: "GET",
-      headers: { Authorization: `Bearer ${accessToken}` },
-    });
-  } catch (error) {
-    if (error instanceof ApiClientError && error.status === 404) {
-      return null;
-    }
-    throw error;
-  }
+  useAuthStore.getState().clearAuth();
 }
 
 export async function registerWithPassword(
@@ -164,46 +85,11 @@ export async function loginWithPassword(
   password: string,
   fallbackScholar?: Scholar,
 ) {
-  const authResponse = await apiRequest<AuthResponseDto>({
-    url: "/api/v1/auth/login",
-    method: "POST",
-    data: { email, password },
-  });
-
-  const profile = await fetchMyProfile(authResponse.accessToken);
-  const scholar = mapScholar(authResponse.user, profile, fallbackScholar);
-
-  setAuthSession({
-    accessToken: authResponse.accessToken,
-    refreshToken: authResponse.refreshToken,
-    expiresIn: authResponse.expiresIn,
-    tokenType: authResponse.tokenType,
-    user: authResponse.user,
-    scholar,
-  });
-
-  return scholar;
+  return useAuthStore.getState().login(email, password, fallbackScholar);
 }
 
 export async function logoutCurrentSession() {
-  const session = getStoredAuthSession();
-  if (!session) {
-    clearStoredAuthSession();
-    return;
-  }
-
-  try {
-    await apiRequest<void>({
-      url: "/api/v1/auth/logout",
-      method: "POST",
-      data: { refreshToken: session.refreshToken },
-      headers: { Authorization: `Bearer ${session.accessToken}` },
-    });
-  } catch {
-    // Best-effort logout: in-memory session is cleared even if the backend call fails.
-  } finally {
-    clearStoredAuthSession();
-  }
+  await useAuthStore.getState().logout();
 }
 
 export function getGoogleLoginUrl() {

@@ -1,7 +1,13 @@
-"use client";
+import type { Metadata } from "next";
+import { EventsRouteClient } from "@/app/events/EventsRouteClient";
 
-import { EventListApiPage } from "@/features/events/components/EventApiPages";
+export const revalidate = 300;
+
+export const metadata: Metadata = {
+  title: "Sự kiện | YOU BELONG",
+  description: "Khám phá và đăng ký các sự kiện cộng đồng YOU BELONG.",
+};
 
 export default function EventsRoute() {
-  return <EventListApiPage />;
+  return <EventsRouteClient />;
 }

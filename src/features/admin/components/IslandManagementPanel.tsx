@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useMemo, useState } from "react";
 import {
@@ -13,6 +13,23 @@ import {
   SlidersHorizontal,
   Sparkles,
 } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
+import {
+  AdminDetailField,
+  AdminSoftBadge,
+  AdminStatCard,
+  AdminStatGrid,
+  AdminStatusBadge,
+} from "@/features/admin/components/AdminDesignSystem";
+import {
+  AdminTableEmpty,
+  AdminTableFilter,
+  AdminTableHeader,
+  AdminTableList,
+  AdminTableRow,
+  AdminTableToolbar,
+} from "@/shared/components/AdminTableSystem";
 import type { MapIsland } from "@/types/app";
 
 type IslandClusterStatus = "DRAFT" | "CURATED" | "LIVE" | "ARCHIVED";
@@ -58,13 +75,13 @@ function buildManagedIslands(islands?: MapIsland[]) {
 function getIslandStatusTone(status: IslandClusterStatus) {
   switch (status) {
     case "LIVE":
-      return "border-emerald-200 bg-emerald-50 text-emerald-800";
+      return "border-border bg-primary-soft text-primary";
     case "CURATED":
-      return "border-sky-200 bg-sky-50 text-sky-800";
+      return "border-info/25 bg-info/10 text-info";
     case "ARCHIVED":
-      return "border-slate-200 bg-slate-100 text-slate-700";
+      return "border-border bg-muted text-muted-foreground";
     default:
-      return "border-violet-200 bg-violet-50 text-violet-800";
+      return "border-primary/20 bg-info-soft text-primary";
   }
 }
 
@@ -166,209 +183,166 @@ export function IslandManagementPanel({ islands }: IslandManagementPanelProps) {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-[0.24em] text-gray-400">Quản lý đảo</p>
-          <h3 className="mt-2 text-2xl font-bold tracking-tight text-gray-900">Quản lý các đảo chủ đề trên bản đồ</h3>
-          <p className="mt-2 max-w-3xl text-sm leading-relaxed text-gray-500">
-            Theo dõi cách các đảo được tuyển chọn, hiển thị và chuẩn bị cho trải nghiệm thả ghim của học giả.
-          </p>
-        </div>
-        <div className="rounded-full border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-600">
-          {filteredIslands.length} đang hiển thị / {managedIslands.length}
-        </div>
-      </div>
+      <AdminTableHeader
+        eyebrow="Quản lý đảo"
+        title="Quản lý các đảo chủ đề trên bản đồ"
+        description="Theo dõi cách các đảo được tuyển chọn, hiển thị và chuẩn bị cho trải nghiệm thả ghim của học giả."
+        meta={`${filteredIslands.length} đang hiển thị / ${managedIslands.length}`}
+      />
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-[24px] border border-gray-100 bg-[#FAF9F6] p-4">
-          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">Tổng đảo</p>
-          <p className="mt-3 text-3xl font-extrabold tracking-tight text-gray-900">{managedIslands.length}</p>
-        </div>
-        <div className="rounded-[24px] border border-gray-100 bg-[#FAF9F6] p-4">
-          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">Đảo hoạt động</p>
-          <p className="mt-3 text-3xl font-extrabold tracking-tight text-gray-900">{liveIslandCount}</p>
-        </div>
-        <div className="rounded-[24px] border border-gray-100 bg-[#FAF9F6] p-4">
-          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">Đảo nổi bật</p>
-          <p className="mt-3 text-3xl font-extrabold tracking-tight text-gray-900">{featuredIslandCount}</p>
-        </div>
-        <div className="rounded-[24px] border border-gray-100 bg-[#FAF9F6] p-4">
-          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">Hiển thị công khai</p>
-          <p className="mt-3 text-3xl font-extrabold tracking-tight text-gray-900">{publicIslandCount}</p>
-        </div>
-      </div>
+      <AdminStatGrid>
+        <AdminStatCard label="Tổng đảo" value={managedIslands.length} />
+        <AdminStatCard label="Đảo hoạt động" value={liveIslandCount} tone="primary" />
+        <AdminStatCard label="Đảo nổi bật" value={featuredIslandCount} />
+        <AdminStatCard label="Hiển thị công khai" value={publicIslandCount} />
+      </AdminStatGrid>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
         <div className="space-y-6 xl:col-span-7">
-          <div className="rounded-[28px] border border-gray-100 bg-[#FAF9F6] p-5">
-            <div className="flex items-start gap-3">
-              <SlidersHorizontal className="mt-0.5 h-5 w-5 text-emerald-700" />
-              <div>
-                <p className="text-xs font-bold uppercase tracking-[0.24em] text-gray-400">Bộ lọc đảo</p>
-                <h4 className="mt-2 text-lg font-bold tracking-tight text-gray-900">Tinh chỉnh không gian đảo</h4>
-              </div>
-            </div>
-
-            <div className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-3">
-              <div className="space-y-1.5 lg:col-span-2">
-                <label className="text-xs font-semibold uppercase tracking-wider text-gray-500">Tìm đảo</label>
+          <AdminTableToolbar
+            icon={<SlidersHorizontal className="h-5 w-5" aria-hidden="true" />}
+            title="Tinh chỉnh không gian đảo"
+          >
+              <AdminTableFilter label="Tìm đảo" className="lg:col-span-2">
                 <div className="relative">
-                  <Search className="absolute left-3.5 top-3.5 h-4 w-4 text-gray-400" />
-                  <input
+                  <Search className="absolute left-3.5 top-3.5 h-4 w-4 text-muted-foreground" />
+                  <Input
                     type="text"
                     value={searchQuery}
                     onChange={(event) => setSearchQuery(event.target.value)}
                     placeholder="Mã, tên, slug, chủ đề hoặc mô tả"
-                    className="w-full rounded-2xl border border-gray-200 bg-white py-3 pl-10 pr-4 text-sm focus:border-[#014D2D] focus:outline-none"
+                    className="h-12 rounded-2xl border-border bg-primary-soft/35 pl-10 focus-visible:bg-card"
                   />
                 </div>
-              </div>
+              </AdminTableFilter>
 
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold uppercase tracking-wider text-gray-500">Vòng đời</label>
-                <select
+              <AdminTableFilter label="Vòng đời">
+                <NativeSelect
                   value={statusFilter}
                   onChange={(event) => setStatusFilter(event.target.value as IslandFilterStatus)}
-                  className="w-full rounded-2xl border border-gray-200 bg-white px-4 py-3 text-sm focus:border-[#014D2D] focus:outline-none"
+                  className="h-12 rounded-2xl border-border bg-primary-soft/35 focus-visible:bg-card"
                 >
                   <option value="ALL">Tất cả trạng thái</option>
                   {islandLifecycle.map((status) => (
                     <option key={status} value={status}>{getIslandStatusLabel(status)}</option>
                   ))}
-                </select>
-              </div>
-            </div>
-          </div>
+                </NativeSelect>
+              </AdminTableFilter>
+          </AdminTableToolbar>
 
-          <div className="space-y-4">
+          <AdminTableList>
             {filteredIslands.map((island) => {
               const isSelected = selectedIsland?.id === island.id;
               return (
-                <button
+                <AdminTableRow
                   key={island.id}
-                  type="button"
                   onClick={() => setSelectedIslandId(island.id)}
-                  className={`w-full rounded-[28px] border p-5 text-left transition-all ${
-                    isSelected
-                      ? "border-emerald-200 bg-emerald-50/60 shadow-sm"
-                      : "border-gray-100 bg-white hover:border-gray-200 hover:bg-slate-50/70"
-                  }`}
+                  selected={isSelected}
+                  ariaLabel={`Chọn đảo ${island.name}`}
                 >
                   <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.2em] text-slate-700">
+                        <AdminSoftBadge>
                           <Sparkles className="h-3.5 w-3.5" />
                           {island.code}
-                        </span>
-                        <span className={`inline-flex rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.18em] ${getIslandStatusTone(island.status)}`}>
+                        </AdminSoftBadge>
+                        <AdminStatusBadge className={getIslandStatusTone(island.status)}>
                           {getIslandStatusLabel(island.status)}
-                        </span>
+                        </AdminStatusBadge>
                       </div>
-                      <h4 className="mt-3 text-lg font-bold tracking-tight text-gray-900">{island.name}</h4>
-                      <p className="mt-1 text-sm font-medium text-gray-500">{island.theme}</p>
-                      <p className="mt-2 text-sm leading-relaxed text-gray-600">{island.description}</p>
+                      <h4 className="mt-3 text-body-lg font-bold tracking-title text-foreground">{island.name}</h4>
+                      <p className="mt-1 text-body-sm font-medium text-muted-foreground">{island.theme}</p>
+                      <p className="mt-2 text-body-sm leading-relaxed text-muted-foreground">{island.description}</p>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2 lg:justify-end">
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700">
+                      <AdminSoftBadge>
                         <Compass className="h-3.5 w-3.5" />
                         Thứ tự {island.displayOrder}
-                      </span>
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700">
+                      </AdminSoftBadge>
+                      <AdminSoftBadge>
                         <Palette className="h-3.5 w-3.5" />
                         {getIslandVisibilityLabel(island.visibility)}
-                      </span>
+                      </AdminSoftBadge>
                     </div>
                   </div>
-                </button>
+                </AdminTableRow>
               );
             })}
 
             {filteredIslands.length === 0 && (
-              <div className="rounded-[28px] border border-dashed border-gray-200 bg-white p-12 text-center">
-                <Map className="mx-auto h-12 w-12 text-gray-300" />
-                <h4 className="mt-4 text-xl font-bold text-gray-900">Không có đảo phù hợp</h4>
-                <p className="mt-2 text-sm text-gray-500">Thử điều chỉnh tìm kiếm hoặc bộ lọc vòng đời.</p>
-              </div>
+              <AdminTableEmpty
+                icon={<Map className="h-6 w-6" aria-hidden="true" />}
+                title="Không có đảo phù hợp"
+                description="Thử điều chỉnh tìm kiếm hoặc bộ lọc vòng đời."
+              />
             )}
-          </div>
+          </AdminTableList>
         </div>
 
         <div className="space-y-6 xl:col-span-5">
           {selectedIsland ? (
-            <div className="rounded-[28px] border border-gray-100 bg-white p-5 shadow-sm xl:sticky xl:top-24">
+            <div className="rounded-3xl border border-border bg-card p-5 shadow-sm xl:sticky xl:top-24">
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-[0.24em] text-gray-400">Không gian đảo</p>
-                  <h4 className="mt-2 text-lg font-bold tracking-tight text-gray-900">{selectedIsland.name}</h4>
-                  <p className="mt-1 text-sm text-gray-500">{selectedIsland.slug}</p>
+                  <p className="text-caption font-bold tracking-eyebrow text-muted-foreground">Không gian đảo</p>
+                  <h4 className="mt-2 text-body-lg font-bold tracking-title text-foreground">{selectedIsland.name}</h4>
+                  <p className="mt-1 text-body-sm text-muted-foreground">{selectedIsland.slug}</p>
                 </div>
-                <span className={`inline-flex rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.18em] ${getIslandStatusTone(selectedIsland.status)}`}>
+                <AdminStatusBadge className={getIslandStatusTone(selectedIsland.status)}>
                   {getIslandStatusLabel(selectedIsland.status)}
-                </span>
+                </AdminStatusBadge>
               </div>
 
               <div className="mt-6 grid grid-cols-2 gap-3">
-                <div className="rounded-2xl border border-gray-100 bg-[#FAF9F6] p-4">
-                  <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">Chủ đề</p>
-                  <p className="mt-2 text-sm font-semibold text-gray-900">{selectedIsland.theme}</p>
-                </div>
-                <div className="rounded-2xl border border-gray-100 bg-[#FAF9F6] p-4">
-                  <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">Thứ tự</p>
-                  <p className="mt-2 text-sm font-semibold text-gray-900">{selectedIsland.displayOrder}</p>
-                </div>
-                <div className="rounded-2xl border border-gray-100 bg-[#FAF9F6] p-4">
-                  <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">Hiển thị</p>
-                  <p className="mt-2 text-sm font-semibold text-gray-900">{getIslandVisibilityLabel(selectedIsland.visibility)}</p>
-                </div>
-                <div className="rounded-2xl border border-gray-100 bg-[#FAF9F6] p-4">
-                  <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">Sẵn sàng lên bản đồ</p>
-                  <p className="mt-2 text-sm font-semibold text-gray-900">{selectedIsland.mapReady ? "Sẵn sàng" : "Chưa sẵn sàng"}</p>
-                </div>
+                <AdminDetailField label="Chủ đề" value={selectedIsland.theme} />
+                <AdminDetailField label="Thứ tự" value={selectedIsland.displayOrder} />
+                <AdminDetailField label="Hiển thị" value={getIslandVisibilityLabel(selectedIsland.visibility)} />
+                <AdminDetailField label="Sẵn sàng lên bản đồ" value={selectedIsland.mapReady ? "Sẵn sàng" : "Chưa sẵn sàng"} />
               </div>
 
-              <div className="mt-6 rounded-[24px] border border-gray-100 bg-[#FAF9F6] p-4">
-                <p className="text-xs font-bold uppercase tracking-[0.24em] text-gray-400">Độ phù hợp học giả</p>
-                <p className="mt-3 text-sm leading-relaxed text-gray-600">{selectedIsland.scholarFit}</p>
+              <div className="mt-6 rounded-2xl border border-border bg-muted p-4">
+                <p className="text-caption font-bold tracking-eyebrow text-muted-foreground">Độ phù hợp học giả</p>
+                <p className="mt-3 text-body-sm leading-relaxed text-muted-foreground">{selectedIsland.scholarFit}</p>
               </div>
 
               <div className="mt-6 space-y-3">
-                <div className="flex items-center justify-between rounded-2xl border border-gray-100 px-4 py-3">
+                <div className="flex items-center justify-between rounded-2xl border border-border px-4 py-3">
                   <div>
-                    <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">Vị trí nổi bật</p>
-                    <p className="mt-1 text-sm text-gray-600">Đảo nổi bật được ưu tiên hơn trong khám phá và kể chuyện.</p>
+                    <p className="text-caption font-bold tracking-eyebrow text-muted-foreground">Vị trí nổi bật</p>
+                    <p className="mt-1 text-body-sm text-muted-foreground">Đảo nổi bật được ưu tiên hơn trong khám phá và kể chuyện.</p>
                   </div>
-                  <span className={`rounded-full px-3 py-1.5 text-xs font-bold ${selectedIsland.featured ? "bg-amber-50 text-amber-700" : "bg-slate-100 text-slate-600"}`}>
+                  <span className={`rounded-full px-3 py-1.5 text-caption font-bold ${selectedIsland.featured ? "bg-warning/10 text-warning" : "bg-muted text-muted-foreground"}`}>
                     {selectedIsland.featured ? "Nổi bật" : "Tiêu chuẩn"}
                   </span>
                 </div>
 
-                <div className="flex items-center justify-between rounded-2xl border border-gray-100 px-4 py-3">
+                <div className="flex items-center justify-between rounded-2xl border border-border px-4 py-3">
                   <div>
-                    <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">Hiển thị công khai</p>
-                    <p className="mt-1 text-sm text-gray-600">Đảo công khai có thể xuất hiện rõ hơn trong bản đồ và hồ sơ.</p>
+                    <p className="text-caption font-bold tracking-eyebrow text-muted-foreground">Hiển thị công khai</p>
+                    <p className="mt-1 text-body-sm text-muted-foreground">Đảo công khai có thể xuất hiện rõ hơn trong bản đồ và hồ sơ.</p>
                   </div>
-                  <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold ${selectedIsland.visibility === "PUBLIC" ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>
+                  <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-caption font-bold ${selectedIsland.visibility === "PUBLIC" ? "bg-primary-soft text-primary" : "bg-muted text-muted-foreground"}`}>
                     {selectedIsland.visibility === "PUBLIC" ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
                     {getIslandVisibilityLabel(selectedIsland.visibility)}
                   </span>
                 </div>
               </div>
 
-              <div className="mt-6 rounded-[24px] border border-gray-100 bg-white p-4">
-                <p className="text-xs font-bold uppercase tracking-[0.24em] text-gray-400">Tiến trình vòng đời</p>
+              <div className="mt-6 rounded-2xl border border-border bg-card p-4">
+                <p className="text-caption font-bold tracking-eyebrow text-muted-foreground">Tiến trình vòng đời</p>
                 <div className="mt-4 space-y-3">
                   {islandLifecycle.map((step, index) => {
                     const stepReached = getIslandStageIndex(selectedIsland.status) >= index;
                     return (
                       <div key={step} className="flex items-start gap-3">
-                        <div className={`mt-0.5 rounded-2xl p-2 ${stepReached ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>
+                        <div className={`mt-0.5 rounded-2xl p-2 ${stepReached ? "bg-primary-soft text-primary" : "bg-muted text-muted-foreground"}`}>
                           {stepReached ? <CheckCircle2 className="h-4 w-4" /> : <Circle className="h-4 w-4" />}
                         </div>
                         <div>
-                          <p className="text-sm font-semibold text-gray-900">{getIslandStatusLabel(step)}</p>
-                          <p className="mt-1 text-sm text-gray-500">{getIslandStepDescription(step)}</p>
+                          <p className="text-body-sm font-semibold text-foreground">{getIslandStatusLabel(step)}</p>
+                          <p className="mt-1 text-body-sm text-muted-foreground">{getIslandStepDescription(step)}</p>
                         </div>
                       </div>
                     );
@@ -377,19 +351,19 @@ export function IslandManagementPanel({ islands }: IslandManagementPanelProps) {
               </div>
 
               <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="sm:col-span-2 rounded-2xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-center text-sm font-bold text-emerald-800">
+                <div className="sm:col-span-2 rounded-2xl border border-border bg-primary-soft px-4 py-3 text-center text-body-sm font-bold text-primary">
                   {getIslandActionLabel(selectedIsland.status)} cần được thực hiện qua cập nhật dữ liệu đảo thật.
                 </div>
-                <div className="rounded-2xl border border-gray-100 bg-[#FAF9F6] px-4 py-3 text-sm text-gray-600">
-                  <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">Màu chính</p>
-                  <p className="mt-1 inline-flex items-center gap-2 font-semibold text-gray-900">
+                <div className="rounded-2xl border border-border bg-muted px-4 py-3 text-body-sm text-muted-foreground">
+                  <p className="text-caption font-bold tracking-eyebrow text-muted-foreground">Màu chính</p>
+                  <p className="mt-1 inline-flex items-center gap-2 font-semibold text-foreground">
                     <span className="inline-block h-3 w-3 rounded-full" style={{ backgroundColor: selectedIsland.primaryColorHex }} />
                     {selectedIsland.primaryColorHex}
                   </p>
                 </div>
-                <div className="rounded-2xl border border-gray-100 bg-[#FAF9F6] px-4 py-3 text-sm text-gray-600">
-                  <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">Màu phụ</p>
-                  <p className="mt-1 inline-flex items-center gap-2 font-semibold text-gray-900">
+                <div className="rounded-2xl border border-border bg-muted px-4 py-3 text-body-sm text-muted-foreground">
+                  <p className="text-caption font-bold tracking-eyebrow text-muted-foreground">Màu phụ</p>
+                  <p className="mt-1 inline-flex items-center gap-2 font-semibold text-foreground">
                     <span className="inline-block h-3 w-3 rounded-full" style={{ backgroundColor: selectedIsland.secondaryColorHex }} />
                     {selectedIsland.secondaryColorHex}
                   </p>
@@ -397,10 +371,10 @@ export function IslandManagementPanel({ islands }: IslandManagementPanelProps) {
               </div>
             </div>
           ) : (
-            <div className="rounded-[28px] border border-dashed border-gray-200 bg-white p-12 text-center xl:sticky xl:top-24">
-              <Map className="mx-auto h-12 w-12 text-gray-300" />
-              <h4 className="mt-4 text-xl font-bold text-gray-900">Chọn một đảo</h4>
-              <p className="mt-2 text-sm text-gray-500">Chọn đảo từ danh sách để xem mức sẵn sàng, hiển thị và trạng thái tuyển chọn.</p>
+            <div className="rounded-3xl border border-dashed border-border bg-card p-12 text-center xl:sticky xl:top-24">
+              <Map className="mx-auto h-12 w-12 text-border" />
+              <h4 className="mt-4 text-h4 font-bold text-foreground">Chọn một đảo</h4>
+              <p className="mt-2 text-body-sm text-muted-foreground">Chọn đảo từ danh sách để xem mức sẵn sàng, hiển thị và trạng thái tuyển chọn.</p>
             </div>
           )}
         </div>

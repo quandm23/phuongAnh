@@ -1,5 +1,10 @@
-import { AdminRoutePage } from "@/features/admin/components/AdminRoutePage";
+import type { Metadata } from "next";
+import { LazyAdminRoutePage } from "@/features/admin/components/LazyAdminRoutePage";
+
+export const metadata: Metadata = {
+  title: "Xuất bản",
+};
 
 export default function AdminExportPage() {
-  return <AdminRoutePage tab="export" />;
+  return <LazyAdminRoutePage tab="export" />;
 }

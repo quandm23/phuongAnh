@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type {
   Event,
   EventAttendanceStatus,
@@ -57,38 +57,44 @@ export function AppContextProvider({ children }: { children: React.ReactNode }) 
     });
   }, []);
 
-  const handleUpdateUser = (updated: Scholar) => {
+  const handleUpdateUser = useCallback((updated: Scholar) => {
     setCurrentUser(updated);
     updateStoredScholar(updated);
-  };
+  }, []);
 
-  const handleLogout = async () => {
+  const handleLogout = useCallback(async () => {
     await logoutCurrentSession();
     setCurrentUser(null);
-  };
+  }, []);
+
+  const noop = useCallback(() => undefined, []);
+  const emptyEventId = useCallback(() => "", []);
+
+  const value = useMemo<AppContextType>(
+    () => ({
+      currentUser,
+      setCurrentUser,
+      scholars,
+      setScholars,
+      events,
+      setEvents,
+      pendingCount: 0,
+      handleLogout,
+      handleUpdateUser,
+      handleRegisterEvent: unsupportedEventMutation,
+      handleApproveScholar: noop,
+      handleRejectScholar: noop,
+      handleCreateEvent: emptyEventId,
+      handleUpdateEvent: noop,
+      handleDeleteEvent: noop,
+      handleUpdateEventAttendance: noop,
+      handleAddScholar: noop,
+    }),
+    [currentUser, emptyEventId, events, handleLogout, handleUpdateUser, noop, scholars],
+  );
 
   return (
-    <AppContext.Provider
-      value={{
-        currentUser,
-        setCurrentUser,
-        scholars,
-        setScholars,
-        events,
-        setEvents,
-        pendingCount: 0,
-        handleLogout,
-        handleUpdateUser,
-        handleRegisterEvent: unsupportedEventMutation,
-        handleApproveScholar: () => undefined,
-        handleRejectScholar: () => undefined,
-        handleCreateEvent: () => "",
-        handleUpdateEvent: () => undefined,
-        handleDeleteEvent: () => undefined,
-        handleUpdateEventAttendance: () => undefined,
-        handleAddScholar: () => undefined,
-      }}
-    >
+    <AppContext.Provider value={value}>
       {children}
     </AppContext.Provider>
   );

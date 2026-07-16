@@ -1,7 +1,10 @@
-﻿"use client";
+import type { Metadata } from "next";
+import { AdminYouRadioRouteClient } from "@/app/admin/you-radio/AdminYouRadioRouteClient";
 
-import { AdminYouRadioPage } from "@/features/podcasts/components/AdminYouRadioPage";
+export const metadata: Metadata = {
+  title: "YOU RADIO",
+};
 
 export default function AdminYouRadioRoute() {
-  return <AdminYouRadioPage />;
+  return <AdminYouRadioRouteClient />;
 }

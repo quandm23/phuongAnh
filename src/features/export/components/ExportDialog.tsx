@@ -6,7 +6,6 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
@@ -14,6 +13,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { useDownloadExportFile, useExportPin } from "@/features/export/hooks/useExportQueries";
+import { AppDialogContent } from "@/shared/components/AppDialog";
 import { AppImage } from "@/shared/components/AppImage";
 import { PixelQrCode } from "@/shared/components/PixelQrCode";
 import {
@@ -121,45 +121,49 @@ export function ExportDialog({ pin, open, onOpenChange }: ExportDialogProps) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl overflow-hidden rounded-[32px] border-emerald-100 bg-white p-0">
-        <div className="grid gap-0 lg:grid-cols-[1.1fr_0.9fr]">
-          <section className="bg-[linear-gradient(135deg,#fbf8ef_0%,#f5fbf7_55%,#ffffff_100%)] p-6 md:p-8">
+      <AppDialogContent size="xl">
+        <div className="grid max-h-[92vh] overflow-y-auto lg:grid-cols-[1fr_0.92fr]">
+          <section className="relative overflow-hidden bg-card p-5 md:p-6">
+            <div className="pointer-events-none absolute right-[-56px] top-[-56px] h-40 w-40 rounded-full bg-primary-soft blur-3xl" />
+            <div className="pointer-events-none absolute bottom-[-72px] left-[-72px] h-44 w-44 rounded-full bg-info-soft blur-3xl" />
             <DialogHeader>
-              <DialogTitle className="text-2xl font-black tracking-tight text-slate-950">
-                Xuất ghim Tinh Hoa Map
+              <div className="mb-3 inline-flex w-fit items-center gap-2 rounded-full border border-primary/15 bg-primary-soft px-4 py-2 text-caption font-bold uppercase tracking-eyebrow text-primary shadow-sm">
+                <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+                Hộp xuất bản
+              </div>
+              <DialogTitle className="text-h3 font-bold tracking-title text-foreground md:text-h2">
+                Tạo tệp chia sẻ cho ghim.
               </DialogTitle>
-              <DialogDescription className="text-sm leading-relaxed text-slate-600">
-                Hệ thống chỉ cho phép xuất ghim đã duyệt và hồ sơ công khai để tránh lộ nội dung ẩn.
+              <DialogDescription className="text-body-sm leading-relaxed text-muted-foreground">
+                Chọn PNG hoặc PDF, thêm QR nếu cần và tạo liên kết công khai an toàn cho nội dung đã duyệt.
               </DialogDescription>
             </DialogHeader>
 
             {pin && (
-              <div className="mt-6 rounded-[28px] border border-white/90 bg-white/90 p-5 shadow-sm">
-                <p className="text-xs font-black uppercase tracking-[0.22em] text-emerald-700">
-                  Bản xem trước
-                </p>
+              <div className="relative mt-6 rounded-3xl border border-border bg-primary-soft/35 p-4">
                 <div className="mt-4 flex items-start gap-4">
                   <AppImage
                     src={pin.avatarUrl || "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80"}
                     alt={pin.scholarDisplayName || pin.scholarName}
                     width={80}
                     height={80}
-                    className="h-20 w-20 rounded-[24px] object-cover ring-4 ring-emerald-100"
+                    className="h-20 w-20 rounded-2xl object-cover ring-4 ring-primary-soft"
                     referrerPolicy="no-referrer"
                   />
                   <div className="min-w-0">
-                    <h3 className="text-xl font-black text-slate-950">
+                    <p className="text-caption font-bold uppercase tracking-eyebrow text-primary">Bản xem trước</p>
+                    <h3 className="text-h4 font-bold text-foreground">
                       {pin.scholarDisplayName || pin.scholarName}
                     </h3>
-                    <p className="mt-1 text-sm text-slate-600">{pin.headline || pin.note}</p>
-                    <div className="mt-3 flex flex-wrap gap-2 text-xs font-bold">
-                      <span className="rounded-full bg-emerald-50 px-3 py-1 text-emerald-700">
+                    <p className="mt-1 text-body-sm text-muted-foreground">{pin.headline || pin.note}</p>
+                    <div className="mt-3 flex flex-wrap gap-2 text-caption font-bold">
+                      <span className="rounded-full bg-primary-soft px-3 py-1 text-primary">
                         {pin.provinceName}
                       </span>
-                      <span className="rounded-full bg-amber-50 px-3 py-1 text-amber-700">
+                      <span className="rounded-full bg-info-soft px-3 py-1 text-primary">
                         {pin.islandName}
                       </span>
-                      <span className="rounded-full bg-slate-100 px-3 py-1 text-slate-600">
+                      <span className="rounded-full bg-muted px-3 py-1 text-muted-foreground">
                         {getModerationLabel(pin.moderationStatus)}
                       </span>
                     </div>
@@ -168,49 +172,58 @@ export function ExportDialog({ pin, open, onOpenChange }: ExportDialogProps) {
               </div>
             )}
 
-            <div className="mt-6 grid gap-3 sm:grid-cols-2">
+            <div className="mt-6">
+              <p className="text-body-sm font-bold text-foreground">Chọn định dạng</p>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
               {(["PNG", "PDF"] as PinExportFormat[]).map((item) => (
                 <button
                   key={item}
                   type="button"
                   onClick={() => setFormat(item)}
                   aria-pressed={format === item}
-                  className={`rounded-[24px] border p-4 text-left transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-100 ${
+                  className={`rounded-2xl border p-4 text-left transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring ${
                     format === item
-                      ? "border-emerald-300 bg-emerald-50 text-emerald-900"
-                      : "border-white bg-white/80 text-slate-700 hover:border-emerald-100"
+                      ? "border-primary/25 bg-primary text-primary-foreground shadow-card"
+                      : "border-border bg-card text-muted-foreground hover:border-primary/20 hover:bg-primary-soft"
                   }`}
                 >
-                  {item === "PNG" ? <FileImage className="h-5 w-5" /> : <FileText className="h-5 w-5" />}
-                  <p className="mt-4 text-sm font-black">
+                  {item === "PNG" ? <FileImage className="h-5 w-5" aria-hidden="true" /> : <FileText className="h-5 w-5" aria-hidden="true" />}
+                  <p className="mt-4 text-body-sm font-bold">
                     {item === "PNG" ? "PNG độ phân giải cao" : "PDF khổ A4"}
                   </p>
-                  <p className="mt-1 text-xs leading-relaxed opacity-75">
+                  <p className="mt-1 text-caption leading-relaxed opacity-75">
                     {item === "PNG"
                       ? "Ảnh 2400x1350 phù hợp chia sẻ mạng xã hội và trình chiếu."
                       : "PDF A4 sẵn sàng lưu trữ và in ấn."}
                   </p>
                 </button>
               ))}
+              </div>
             </div>
 
-            <div className="mt-6 space-y-4 rounded-[24px] border border-white/80 bg-white/80 p-5">
-              <div className="flex items-center justify-between gap-4">
-                <Label htmlFor="include-qr" className="text-sm font-bold text-slate-800">
-                  Nhúng QR vào tệp xuất
-                </Label>
+            <div className="mt-6 space-y-3 rounded-3xl border border-border bg-card p-4 shadow-card">
+              <div className="flex items-center justify-between gap-4 rounded-2xl bg-primary-soft/35 px-4 py-3">
+                <div>
+                  <Label htmlFor="include-qr" className="text-body-sm font-bold text-foreground">
+                    Nhúng QR
+                  </Label>
+                  <p className="mt-1 text-caption text-muted-foreground">Giúp người xem mở nhanh hồ sơ hoặc nội dung chia sẻ.</p>
+                </div>
                 <Switch id="include-qr" checked={includeQr} onCheckedChange={setIncludeQr} />
               </div>
-              <div className="flex items-center justify-between gap-4">
-                <Label htmlFor="share-link" className="text-sm font-bold text-slate-800">
-                  Tạo liên kết chia sẻ công khai có chữ ký
-                </Label>
+              <div className="flex items-center justify-between gap-4 rounded-2xl bg-info-soft/45 px-4 py-3">
+                <div>
+                  <Label htmlFor="share-link" className="text-body-sm font-bold text-foreground">
+                    Tạo link chia sẻ
+                  </Label>
+                  <p className="mt-1 text-caption text-muted-foreground">Liên kết công khai có chữ ký, phù hợp gửi cho cộng đồng.</p>
+                </div>
                 <Switch id="share-link" checked={createShareLink} onCheckedChange={setCreateShareLink} />
               </div>
             </div>
 
             {!isPublished && (
-              <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-800">
+              <div className="mt-5 rounded-2xl border border-warning/25 bg-warning/10 px-4 py-3 text-body-sm font-semibold text-warning">
                 Ghim này chưa được duyệt nên hệ thống sẽ từ chối xuất.
               </div>
             )}
@@ -219,20 +232,20 @@ export function ExportDialog({ pin, open, onOpenChange }: ExportDialogProps) {
               type="button"
               onClick={() => void handleExport()}
               disabled={!pin || exportPinMutation.isPending}
-              className="mt-6 h-12 w-full rounded-2xl"
+              className="mt-6 h-14 w-full rounded-2xl text-body font-bold shadow-card"
             >
-              {exportPinMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Tạo tệp xuất
+              {exportPinMutation.isPending ? <Loader2 className="mr-2 h-5 w-5 animate-spin" aria-hidden="true" /> : <Download className="mr-2 h-5 w-5" aria-hidden="true" />}
+              Tạo tệp {format}
             </Button>
           </section>
 
-          <aside className="border-l border-emerald-50 bg-white p-6 md:p-8">
-            <p className="text-xs font-black uppercase tracking-[0.22em] text-slate-400">Kết quả</p>
+          <aside className="border-t border-border bg-background p-5 md:p-6 lg:border-l lg:border-t-0">
+            <p className="text-caption font-bold uppercase tracking-eyebrow text-primary">Kết quả xuất</p>
             {result ? (
               <div className="mt-5 space-y-4">
-                <div className="rounded-[28px] border border-slate-100 bg-slate-50 p-5">
-                  <p className="text-sm font-black text-slate-950">{result.fileName}</p>
-                  <p className="mt-2 text-xs text-slate-500">
+                <div className="rounded-3xl border border-border bg-card p-5 shadow-card">
+                  <p className="text-body-sm font-bold text-foreground">{result.fileName}</p>
+                  <p className="mt-2 text-caption text-muted-foreground">
                     {result.contentType} • {formatBytes(result.sizeBytes)}
                   </p>
                   <Button
@@ -242,65 +255,71 @@ export function ExportDialog({ pin, open, onOpenChange }: ExportDialogProps) {
                     className="mt-4 h-10 w-full rounded-2xl"
                   >
                     {downloadMutation.isPending ? (
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
                     ) : (
-                      <Download className="mr-2 h-4 w-4" />
+                      <Download className="mr-2 h-4 w-4" aria-hidden="true" />
                     )}
                     Tải xuống
                   </Button>
                 </div>
 
-                <div className="rounded-[28px] border border-emerald-100 bg-emerald-50/50 p-5">
-                  <div className="flex items-center gap-2 text-sm font-black text-emerald-900">
-                    <QrCode className="h-4 w-4" />
+                <div className="rounded-3xl border border-primary/15 bg-primary-soft/70 p-5">
+                  <div className="flex items-center gap-2 text-body-sm font-bold text-primary">
+                    <QrCode className="h-4 w-4" aria-hidden="true" />
                     Nội dung QR
                   </div>
                   <div className="mt-4 flex justify-center">
-                    <PixelQrCode code={result.qrPayload} className="bg-white p-3 shadow-sm" />
+                    <PixelQrCode code={result.qrPayload} className="rounded-2xl border border-border bg-card p-3 shadow-sm" />
                   </div>
-                  <p className="mt-4 break-all text-xs leading-relaxed text-emerald-900">
+                  <p className="mt-4 break-all text-caption leading-relaxed text-primary">
                     {result.qrPayload}
                   </p>
                 </div>
 
                 {result.publicShareUrl && (
-                  <div className="space-y-3 rounded-[28px] border border-slate-100 p-5">
-                    <p className="break-all text-xs leading-relaxed text-slate-600">
+                  <div className="space-y-3 rounded-3xl border border-border bg-card p-5 shadow-card">
+                    <div className="flex items-center gap-2 text-body-sm font-bold text-foreground">
+                      <Share2 className="h-4 w-4 text-primary" aria-hidden="true" />
+                      Liên kết chia sẻ
+                    </div>
+                    <p className="break-all rounded-2xl bg-muted px-3 py-2 text-caption leading-relaxed text-muted-foreground">
                       {result.publicShareUrl}
                     </p>
                     <div className="grid grid-cols-2 gap-2">
-                      <Button type="button" variant="outline" onClick={() => void handleCopy()}>
-                        <Copy className="mr-2 h-4 w-4" />
+                      <Button type="button" variant="outline" onClick={() => void handleCopy()} className="rounded-xl">
+                        <Copy className="mr-2 h-4 w-4" aria-hidden="true" />
                         Sao chép
                       </Button>
-                      <Button type="button" variant="outline" onClick={() => void handleShare()}>
-                        <Share2 className="mr-2 h-4 w-4" />
+                      <Button type="button" variant="outline" onClick={() => void handleShare()} className="rounded-xl">
+                        <Share2 className="mr-2 h-4 w-4" aria-hidden="true" />
                         Chia sẻ
                       </Button>
                     </div>
-                    <Button asChild type="button" variant="ghost" className="w-full">
+                    <Button asChild type="button" variant="ghost" className="w-full rounded-xl">
                       <a href={result.publicShareUrl} target="_blank" rel="noreferrer">
                         Mở liên kết công khai
-                        <ExternalLink className="ml-2 h-4 w-4" />
+                        <ExternalLink className="ml-2 h-4 w-4" aria-hidden="true" />
                       </a>
                     </Button>
                   </div>
                 )}
               </div>
             ) : (
-              <div className="mt-5 rounded-[28px] border border-dashed border-slate-200 p-8 text-center">
-                <QrCode className="mx-auto h-10 w-10 text-slate-300" />
-                <p className="mt-4 text-sm font-bold text-slate-700">
+              <div className="mt-5 rounded-3xl border border-dashed border-border bg-card/70 p-6 text-center">
+                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-3xl bg-primary-soft text-primary">
+                  <QrCode className="h-8 w-8" aria-hidden="true" />
+                </div>
+                <p className="mt-4 text-body-sm font-bold text-muted-foreground">
                   Chưa có tệp xuất
                 </p>
-                <p className="mt-2 text-xs leading-relaxed text-slate-500">
+                <p className="mt-2 text-caption leading-relaxed text-muted-foreground">
                   Chọn định dạng và bấm tạo tệp xuất để hệ thống render tệp thật.
                 </p>
               </div>
             )}
           </aside>
         </div>
-      </DialogContent>
+      </AppDialogContent>
     </Dialog>
   );
 }

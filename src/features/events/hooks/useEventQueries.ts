@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousPageData, queryGcTime, queryStaleTime } from "@/config/queryPolicy";
 import {
   addEventGalleryItem,
   cancelEventRegistration,
@@ -30,6 +31,9 @@ export function useEvents(params: EventListParams = {}) {
   return useQuery({
     queryKey: eventQueryKeys.list(params),
     queryFn: () => listEvents(params),
+    placeholderData: keepPreviousPageData,
+    staleTime: queryStaleTime.medium,
+    gcTime: queryGcTime.medium,
   });
 }
 
@@ -38,6 +42,8 @@ export function useEventDetail(eventId: string | null) {
     queryKey: eventId ? eventQueryKeys.detail(eventId) : [...eventQueryKeys.all, "detail", "empty"],
     queryFn: () => getEvent(eventId ?? ""),
     enabled: Boolean(eventId),
+    staleTime: queryStaleTime.medium,
+    gcTime: queryGcTime.medium,
   });
 }
 
@@ -46,6 +52,8 @@ export function useEventRegistrations(eventId: string | null) {
     queryKey: eventId ? eventQueryKeys.registrations(eventId) : [...eventQueryKeys.all, "registrations", "empty"],
     queryFn: () => listEventRegistrations(eventId ?? ""),
     enabled: Boolean(eventId),
+    staleTime: queryStaleTime.short,
+    gcTime: queryGcTime.short,
   });
 }
 
@@ -54,6 +62,8 @@ export function useEventAttendance(eventId: string | null) {
     queryKey: eventId ? eventQueryKeys.attendance(eventId) : [...eventQueryKeys.all, "attendance", "empty"],
     queryFn: () => listEventAttendance(eventId ?? ""),
     enabled: Boolean(eventId),
+    staleTime: queryStaleTime.short,
+    gcTime: queryGcTime.short,
   });
 }
 
@@ -61,7 +71,7 @@ export function useCreateEvent() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (payload: EventUpsertRequest) => createEvent(payload),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: eventQueryKeys.all }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: [...eventQueryKeys.all, "list"] }),
   });
 }
 
@@ -70,7 +80,7 @@ export function useUpdateEvent() {
   return useMutation({
     mutationFn: ({ eventId, payload }: { eventId: string; payload: EventUpsertRequest }) => updateEvent(eventId, payload),
     onSuccess: (event) => {
-      queryClient.invalidateQueries({ queryKey: eventQueryKeys.all });
+      queryClient.invalidateQueries({ queryKey: [...eventQueryKeys.all, "list"] });
       queryClient.setQueryData(eventQueryKeys.detail(event.id), event);
     },
   });
@@ -80,7 +90,7 @@ export function useDeleteEvent() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (eventId: string) => deleteEvent(eventId),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: eventQueryKeys.all }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: [...eventQueryKeys.all, "list"] }),
   });
 }
 
@@ -89,7 +99,8 @@ export function useRegisterForEvent() {
   return useMutation({
     mutationFn: (eventId: string) => registerForEvent(eventId),
     onSuccess: (registration) => {
-      queryClient.invalidateQueries({ queryKey: eventQueryKeys.all });
+      queryClient.invalidateQueries({ queryKey: [...eventQueryKeys.all, "list"] });
+      queryClient.invalidateQueries({ queryKey: eventQueryKeys.detail(registration.eventId) });
       queryClient.invalidateQueries({ queryKey: eventQueryKeys.registrations(registration.eventId) });
     },
   });
@@ -100,7 +111,8 @@ export function useCancelEventRegistration() {
   return useMutation({
     mutationFn: (eventId: string) => cancelEventRegistration(eventId),
     onSuccess: (registration) => {
-      queryClient.invalidateQueries({ queryKey: eventQueryKeys.all });
+      queryClient.invalidateQueries({ queryKey: [...eventQueryKeys.all, "list"] });
+      queryClient.invalidateQueries({ queryKey: eventQueryKeys.detail(registration.eventId) });
       queryClient.invalidateQueries({ queryKey: eventQueryKeys.registrations(registration.eventId) });
     },
   });
@@ -111,7 +123,8 @@ export function useCheckInEventQr() {
   return useMutation({
     mutationFn: ({ qrToken, note }: { qrToken: string; note?: string }) => checkInEventQr(qrToken, note),
     onSuccess: (attendance) => {
-      queryClient.invalidateQueries({ queryKey: eventQueryKeys.all });
+      queryClient.invalidateQueries({ queryKey: [...eventQueryKeys.all, "list"] });
+      queryClient.invalidateQueries({ queryKey: eventQueryKeys.detail(attendance.eventId) });
       queryClient.invalidateQueries({ queryKey: eventQueryKeys.registrations(attendance.eventId) });
       queryClient.invalidateQueries({ queryKey: eventQueryKeys.attendance(attendance.eventId) });
     },
@@ -122,7 +135,10 @@ export function useAddEventGalleryItem() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ eventId, payload }: { eventId: string; payload: EventGalleryItemRequest }) => addEventGalleryItem(eventId, payload),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: eventQueryKeys.all }),
+    onSuccess: (_item, variables) => {
+      queryClient.invalidateQueries({ queryKey: [...eventQueryKeys.all, "list"] });
+      queryClient.invalidateQueries({ queryKey: eventQueryKeys.detail(variables.eventId) });
+    },
   });
 }
 
@@ -130,6 +146,9 @@ export function useDeleteEventGalleryItem() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (itemId: string) => deleteEventGalleryItem(itemId),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: eventQueryKeys.all }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [...eventQueryKeys.all, "list"] });
+      queryClient.invalidateQueries({ queryKey: [...eventQueryKeys.all, "detail"] });
+    },
   });
 }

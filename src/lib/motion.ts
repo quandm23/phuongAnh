@@ -1,6 +1,15 @@
+export const motionEase = [0.22, 1, 0.36, 1] as const;
+
+export const motionDuration = {
+  fast: 0.16,
+  normal: 0.24,
+  slow: 0.42,
+  ambient: 1.2,
+} as const;
+
 export const revealTransition = {
-  duration: 0.55,
-  ease: [0.22, 1, 0.36, 1],
+  duration: motionDuration.slow,
+  ease: motionEase,
 } as const;
 
 export const pageVariants = {
@@ -10,8 +19,8 @@ export const pageVariants = {
 };
 
 export const pageTransition = {
-  duration: 0.35,
-  ease: [0.22, 1, 0.36, 1],
+  duration: motionDuration.normal,
+  ease: motionEase,
 };
 
 export const staggerContainerVariants = {
@@ -19,7 +28,7 @@ export const staggerContainerVariants = {
   visible: {
     transition: {
       staggerChildren: 0.08,
-      delayChildren: 0.06,
+      delayChildren: 0.04,
     },
   },
 } as const;
@@ -40,7 +49,45 @@ export const fadeInUp = {
 
 export const fadeInUpTransition = (delay = 0) =>
   ({
-    duration: 0.5,
+    duration: motionDuration.slow,
     delay,
-    ease: [0.22, 1, 0.36, 1] as const,
+    ease: motionEase,
   }) as const;
+
+export const fadePreset = {
+  initial: { opacity: 0 },
+  animate: { opacity: 1 },
+  exit: { opacity: 0 },
+  transition: pageTransition,
+} as const;
+
+export const slidePreset = {
+  initial: { opacity: 0, y: 12 },
+  animate: { opacity: 1, y: 0 },
+  exit: { opacity: 0, y: 8 },
+  transition: revealTransition,
+} as const;
+
+export const scalePreset = {
+  initial: { opacity: 0, scale: 0.98 },
+  animate: { opacity: 1, scale: 1 },
+  exit: { opacity: 0, scale: 0.98 },
+  transition: pageTransition,
+} as const;
+
+export const panelPreset = {
+  initial: { opacity: 0, y: 10, scale: 0.98 },
+  animate: { opacity: 1, y: 0, scale: 1 },
+  exit: { opacity: 0, y: 8, scale: 0.98 },
+  transition: revealTransition,
+} as const;
+
+export function withMotionDelay<T extends { transition?: object }>(preset: T, delay = 0) {
+  return {
+    ...preset,
+    transition: {
+      ...(preset.transition ?? revealTransition),
+      delay,
+    },
+  } as const;
+}

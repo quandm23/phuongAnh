@@ -29,16 +29,16 @@ export function PageHeader({
     >
       <Badge
         variant="outline"
-        className="border-primary/20 bg-primary/10 text-primary"
+        className="rounded-full border-border bg-primary-soft px-3 py-1 text-caption font-bold uppercase tracking-eyebrow text-primary"
       >
         {icon}
         {badge}
       </Badge>
-      <h1 className="text-3xl font-extrabold leading-tight tracking-tight text-foreground md:text-4xl">
+      <h1 className="text-h2 text-foreground md:text-h1">
         {title}
       </h1>
       {description && (
-        <p className="text-sm leading-relaxed text-muted-foreground md:text-base">
+        <p className="text-body-sm text-muted-foreground md:text-body">
           {description}
         </p>
       )}

@@ -3,13 +3,28 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
-import { CalendarDays, CheckCircle2, Clock3, ImageIcon, MapPin, QrCode, Ticket, Users } from "lucide-react";
+import { m } from "motion/react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  CalendarDays,
+  CheckCircle2,
+  Clock3,
+  ImageIcon,
+  MapPin,
+  Mic2,
+  QrCode,
+  Sparkles,
+  Ticket,
+  Users,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AppImage } from "@/shared/components/AppImage";
 import { PixelQrCode } from "@/shared/components/PixelQrCode";
+import { slidePreset, staggerContainerVariants, staggerItemVariants } from "@/lib/motion";
 import { ApiClientError, getStoredAuthSession } from "@/services/auth/authService";
 import {
   useCancelEventRegistration,
@@ -20,12 +35,12 @@ import {
 import type { EventResponse, EventStatus } from "@/types/event";
 
 const STATUS_LABEL: Record<EventStatus, string> = {
-  DRAFT: "Bản nháp",
-  REGISTRATION_OPEN: "Đang mở đăng ký",
-  UPCOMING: "Sắp diễn ra",
-  ONGOING: "Đang diễn ra",
-  ENDED: "Đã kết thúc",
-  CANCELLED: "Đã hủy",
+  DRAFT: "B?n nháp",
+  REGISTRATION_OPEN: "Ðang m? dang ký",
+  UPCOMING: "S?p di?n ra",
+  ONGOING: "Ðang di?n ra",
+  ENDED: "Ðã k?t thúc",
+  CANCELLED: "Ðã h?y",
 };
 
 function formatDateTime(value: string) {
@@ -35,33 +50,61 @@ function formatDateTime(value: string) {
   }).format(new Date(value));
 }
 
-function statusVariant(status: EventStatus) {
+function formatShortDate(value: string) {
+  return new Intl.DateTimeFormat("vi-VN", {
+    day: "2-digit",
+    month: "short",
+  }).format(new Date(value));
+}
+
+function getStatusTone(status: EventStatus) {
   if (status === "REGISTRATION_OPEN" || status === "ONGOING") {
-    return "success" as const;
+    return "border-border bg-primary-soft text-primary";
   }
+
   if (status === "UPCOMING") {
-    return "warning" as const;
+    return "border-border bg-primary-soft text-primary";
   }
-  return "muted" as const;
+
+  if (status === "CANCELLED") {
+    return "border-destructive/25 bg-destructive/10 text-destructive";
+  }
+
+  return "border-border bg-card text-muted-foreground";
 }
 
 function getErrorMessage(error: unknown) {
-  return error instanceof Error ? error.message : "Da co loi xay ra.";
+  if (error instanceof Error && error.message === "Network Error") {
+    return "Chua k?t n?i du?c máy ch?. Vui lòng ki?m tra backend ho?c th? l?i sau.";
+  }
+
+  return error instanceof Error ? error.message : "Ðã có l?i x?y ra.";
+}
+
+function getFillRate(event: EventResponse) {
+  if (event.capacity <= 0) {
+    return 0;
+  }
+
+  return Math.min((event.registeredCount / event.capacity) * 100, 100);
 }
 
 function AuthRequiredState() {
   return (
     <div className="mx-auto flex min-h-[55vh] max-w-2xl items-center justify-center px-6 py-16">
-      <Card className="rounded-[28px] border-emerald-100 bg-white/90 text-center shadow-sm">
+      <Card className="rounded-3xl border-border bg-card/92 text-center shadow-card">
         <CardHeader>
-          <CardTitle className="text-2xl font-extrabold text-gray-950">Cần đăng nhập để xem sự kiện</CardTitle>
+          <CardTitle className="text-h3 font-bold text-foreground">
+            C?n dang nh?p d? xem s? ki?n
+          </CardTitle>
         </CardHeader>
         <CardContent className="space-y-5">
-          <p className="text-sm leading-relaxed text-gray-500">
-            Mô-đun sự kiện hiện kết nối trực tiếp hệ thống và yêu cầu tài khoản học giả đã xác thực.
+          <p className="text-body-sm leading-relaxed text-muted-foreground">
+            S? ki?n k?t n?i tr?c ti?p v?i h? so h?c gi? d? dang ký, c?p vé QR
+            và h? tr? di?m danh.
           </p>
-          <Button asChild className="rounded-2xl bg-[#014D2D]">
-            <Link href="/auth/login?redirect=/events">Đăng nhập</Link>
+          <Button asChild className="rounded-xl bg-primary text-primary-foreground hover:bg-primary-hover active:bg-primary-active">
+            <Link href="/auth/login?redirect=/events">Ðang nh?p</Link>
           </Button>
         </CardContent>
       </Card>
@@ -71,91 +114,166 @@ function AuthRequiredState() {
 
 export function EventListApiPage() {
   const { data, isLoading, error } = useEvents({ size: 24 });
+  const events = data?.content ?? [];
+  const openingCount = events.filter((event) => event.registrationOpen).length;
+  const issuedTickets = events.reduce((total, event) => total + event.registeredCount, 0);
 
   if (error instanceof ApiClientError && error.status === 401) {
     return <AuthRequiredState />;
   }
 
   return (
-    <main className="mx-auto max-w-7xl space-y-8 px-4 py-8">
-      <section className="overflow-hidden rounded-[34px] border border-emerald-100 bg-[radial-gradient(circle_at_top_left,#ecfdf5_0%,#fffaf0_42%,#ffffff_100%)] p-6 shadow-sm md:p-10">
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-          <div className="max-w-3xl space-y-4">
-            <Badge variant="success" className="rounded-full px-3 py-1 uppercase tracking-[0.22em]">
-              Sự kiện YOU BELONG
-            </Badge>
-            <h1 className="text-3xl font-extrabold tracking-tight text-gray-950 md:text-5xl">
-              Những điểm hẹn giữ cộng đồng học giả tiếp tục sống động
-            </h1>
-            <p className="text-sm leading-relaxed text-gray-600 md:text-base">
-              Xem lịch trình, đăng ký giữ chỗ, nhận vé QR và tham gia các hoạt động sau Big Event.
-            </p>
-          </div>
-          <div className="grid grid-cols-3 gap-3">
-            <Metric label="Sự kiện" value={data?.totalElements ?? 0} />
-            <Metric label="Đang mở" value={data?.content.filter((event) => event.registrationOpen).length ?? 0} />
-            <Metric label="Vé đã cấp" value={data?.content.reduce((total, event) => total + event.registeredCount, 0) ?? 0} />
-          </div>
-        </div>
-      </section>
+    <main className="bg-background px-4 py-6 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-[1320px] space-y-6">
+        <m.section
+          {...slidePreset}
+          className="overflow-hidden rounded-3xl border border-border bg-card p-5 shadow-xs md:p-7"
+        >
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-end">
+            <div className="max-w-3xl space-y-4">
+              <Badge className="border-border bg-primary-soft px-3 py-1 text-xs font-semibold text-primary shadow-none">
+                <Sparkles className="mr-1.5 h-3 w-3" aria-hidden="true" />
+                S? ki?n YOU BELONG
+              </Badge>
+              <div>
+                <h1 className="max-w-4xl text-3xl font-semibold leading-tight tracking-tight text-foreground md:text-4xl">
+                  Nh?ng di?m h?n giúp c?ng d?ng h?c gi? ti?p t?c l?n lên.
+                </h1>
+                <p className="mt-3 max-w-2xl text-body-sm leading-6 text-muted-foreground">
+                  Xem l?ch trình, dang ký gi? ch?, nh?n vé QR và luu l?i nh?ng
+                  kho?nh kh?c sau m?i ho?t d?ng.
+                </p>
+              </div>
+            </div>
 
-      {isLoading ? (
-        <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-          {Array.from({ length: 6 }).map((_, index) => (
-            <div key={index} className="h-80 animate-pulse rounded-[28px] bg-emerald-50/70" />
-          ))}
-        </div>
-      ) : error ? (
-        <Card className="rounded-[28px] border-rose-100 bg-rose-50">
-          <CardContent className="p-6 text-sm font-semibold text-rose-700">{getErrorMessage(error)}</CardContent>
-        </Card>
-      ) : (
-        <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-          {data?.content.map((event) => <EventCard key={event.id} event={event} />)}
-        </div>
-      )}
+            <div className="grid grid-cols-3 gap-2.5">
+              <Metric label="S? ki?n" value={data?.totalElements ?? 0} />
+              <Metric label="Ðang m?" value={openingCount} />
+              <Metric label="Vé QR" value={issuedTickets} />
+            </div>
+          </div>
+        </m.section>
+
+        {isLoading ? (
+          <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+            {Array.from({ length: 6 }).map((_, index) => (
+              <div key={index} className="h-96 animate-pulse rounded-4xl bg-primary-soft" />
+            ))}
+          </div>
+        ) : error ? (
+          <Card className="rounded-2xl border-destructive/20 bg-destructive/10 shadow-xs">
+            <CardContent className="p-4 text-body-sm font-semibold text-destructive">
+              {getErrorMessage(error)}
+            </CardContent>
+          </Card>
+        ) : (
+          <m.div
+            initial="hidden"
+            animate="visible"
+            variants={staggerContainerVariants}
+            className="grid gap-5 md:grid-cols-2 xl:grid-cols-3"
+          >
+            {events.map((event) => (
+              <m.div
+                key={event.id}
+                variants={staggerItemVariants}
+              >
+                <EventCard event={event} />
+              </m.div>
+            ))}
+          </m.div>
+        )}
+      </div>
     </main>
   );
 }
 
 function Metric({ label, value }: { label: string; value: number }) {
   return (
-    <div className="rounded-[22px] border border-white/80 bg-white/80 px-4 py-3 shadow-sm">
-      <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-gray-400">{label}</p>
-      <p className="mt-2 text-2xl font-extrabold text-gray-950">{value}</p>
+    <div className="rounded-2xl border border-border bg-background px-3 py-3 shadow-xs">
+      <p className="text-xs font-semibold tracking-wide text-muted-foreground">{label}</p>
+      <p className="mt-1.5 text-h4 font-semibold text-primary">{value}</p>
     </div>
   );
 }
 
 function EventCard({ event }: { event: EventResponse }) {
+  const fillRate = getFillRate(event);
+
   return (
-    <Card className="group overflow-hidden rounded-[30px] border-gray-100 bg-white shadow-sm transition-all hover:-translate-y-1 hover:shadow-lg">
-      <div className="relative h-52 overflow-hidden bg-emerald-950">
+    <Card className="group h-full overflow-hidden rounded-4xl border-border bg-card shadow-card transition-all hover:-translate-y-1 hover:shadow-card">
+      <div className="relative h-56 overflow-hidden bg-primary-soft">
         {event.coverImageUrl ? (
-          <AppImage src={event.coverImageUrl} alt={event.title} fill sizes="(min-width: 1280px) 33vw, (min-width: 768px) 50vw, 100vw" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+          <AppImage
+            src={event.coverImageUrl}
+            alt={event.title}
+            fill
+            sizes="(min-width: 1280px) 33vw, (min-width: 768px) 50vw, 100vw"
+            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+          />
         ) : (
-          <div className="flex h-full items-center justify-center text-emerald-100">
-            <ImageIcon className="h-12 w-12" />
+          <div className="flex h-full items-center justify-center text-primary">
+            <ImageIcon className="h-12 w-12" aria-hidden="true" />
           </div>
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/10 to-transparent" />
-        <Badge variant={statusVariant(event.status)} className="absolute left-5 top-5 rounded-full">
+        <div className="absolute inset-0 bg-image-scrim" />
+        <Badge className={`absolute left-5 top-5 rounded-full border shadow-none ${getStatusTone(event.status)}`}>
           {STATUS_LABEL[event.status]}
         </Badge>
+        {event.registeredByCurrentUser && (
+          <div className="absolute bottom-5 right-5 rounded-full bg-card/90 px-3 py-1 text-caption font-bold uppercase tracking-eyebrow text-primary shadow-sm">
+            Vé dã s?n sàng
+          </div>
+        )}
       </div>
-      <CardContent className="space-y-5 p-6">
+
+      <CardContent className="flex h-[calc(100%-14rem)] flex-col space-y-5 p-6">
         <div className="space-y-3">
-          <h2 className="text-xl font-extrabold tracking-tight text-gray-950">{event.title}</h2>
-          <p className="line-clamp-3 text-sm leading-relaxed text-gray-600">{event.description}</p>
+          <div className="flex flex-wrap gap-2 text-caption font-semibold">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary-soft px-3 py-1.5 text-primary">
+              <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
+              {formatShortDate(event.startAt)}
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1.5 text-primary">
+              <Users className="h-3.5 w-3.5" aria-hidden="true" />
+              {event.registeredCount}/{event.capacity}
+            </span>
+          </div>
+          <h2 className="text-h4 font-bold tracking-title text-foreground">{event.title}</h2>
+          <p className="line-clamp-3 text-body-sm leading-relaxed text-muted-foreground">{event.description}</p>
         </div>
-        <div className="grid gap-2 text-sm text-gray-600">
-          <span className="inline-flex items-center gap-2"><CalendarDays className="h-4 w-4 text-emerald-700" />{formatDateTime(event.startAt)}</span>
-          <span className="inline-flex items-center gap-2"><MapPin className="h-4 w-4 text-emerald-700" />{event.locationName}</span>
-          <span className="inline-flex items-center gap-2"><Users className="h-4 w-4 text-emerald-700" />{event.registeredCount}/{event.capacity} đăng ký</span>
+
+        <div className="space-y-3">
+          <div className="flex items-center justify-between text-caption font-semibold text-muted-foreground">
+            <span>M?c l?p d?y</span>
+            <span>{Math.round(fillRate)}%</span>
+          </div>
+          <div className="h-2 overflow-hidden rounded-full bg-muted">
+            <div
+              className="h-full rounded-full bg-primary"
+              style={{ width: `${fillRate}%` }}
+            />
+          </div>
         </div>
-        <Button asChild className="w-full rounded-2xl bg-[#014D2D]">
-          <Link href={`/events/${event.id}`}>Xem chi tiết và đăng ký</Link>
-        </Button>
+
+        <div className="mt-auto grid gap-2 border-t border-border pt-5">
+          <div className="grid gap-2 text-body-sm text-muted-foreground">
+            <span className="inline-flex items-center gap-2">
+              <Clock3 className="h-4 w-4 text-primary" aria-hidden="true" />
+              {formatDateTime(event.startAt)}
+            </span>
+            <span className="inline-flex items-center gap-2">
+              <MapPin className="h-4 w-4 text-primary" aria-hidden="true" />
+              {event.locationName}
+            </span>
+          </div>
+          <Button asChild className="mt-2 w-full rounded-xl bg-primary text-primary-foreground hover:bg-primary-hover active:bg-primary-active">
+            <Link href={`/events/${event.id}`}>
+              Xem chi ti?t
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </Button>
+        </div>
       </CardContent>
     </Card>
   );
@@ -170,7 +288,7 @@ export function EventDetailApiPage({ eventId }: { eventId: string }) {
   const handleRegister = async () => {
     try {
       await registerMutation.mutateAsync(eventId);
-      toast.success("Đăng ký sự kiện thành công. Vé QR đã sẵn sàng.");
+      toast.success("Ðang ký s? ki?n thành công. Vé QR dã s?n sàng.");
     } catch (mutationError) {
       if (mutationError instanceof ApiClientError && mutationError.status === 401) {
         router.push(`/auth/login?redirect=/events/${eventId}`);
@@ -183,7 +301,7 @@ export function EventDetailApiPage({ eventId }: { eventId: string }) {
   const handleCancel = async () => {
     try {
       await cancelMutation.mutateAsync(eventId);
-      toast.success("Đã hủy đăng ký sự kiện.");
+      toast.success("Ðã h?y dang ký s? ki?n.");
     } catch (mutationError) {
       toast.error(getErrorMessage(mutationError));
     }
@@ -194,143 +312,251 @@ export function EventDetailApiPage({ eventId }: { eventId: string }) {
   }
 
   if (isLoading) {
-    return <div className="mx-auto max-w-6xl px-4 py-10"><div className="h-[520px] animate-pulse rounded-[34px] bg-emerald-50" /></div>;
+    return (
+      <div className="mx-auto max-w-6xl px-4 py-10">
+        <div className="h-[520px] animate-pulse rounded-hero bg-primary-soft" />
+      </div>
+    );
   }
 
   if (error || !event) {
-    return <div className="mx-auto max-w-3xl px-4 py-10 text-sm text-rose-700">{getErrorMessage(error)}</div>;
+    return <div className="mx-auto max-w-3xl px-4 py-10 text-body-sm text-destructive">{getErrorMessage(error)}</div>;
   }
 
   const session = getStoredAuthSession();
   const canAct = Boolean(session);
+  const fillRate = getFillRate(event);
 
   return (
-    <main className="mx-auto max-w-7xl space-y-8 px-4 py-8">
-      <Button variant="ghost" onClick={() => router.push("/events")} className="rounded-2xl">
-        Quay lai danh sach
-      </Button>
-      <section className="overflow-hidden rounded-[34px] border border-gray-100 bg-white shadow-sm">
-        <div className="relative h-[300px] overflow-hidden bg-emerald-950 md:h-[430px]">
-          {event.coverImageUrl && <AppImage src={event.coverImageUrl} alt={event.title} fill sizes="100vw" className="h-full w-full object-cover" />}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
-          <div className="absolute bottom-6 left-6 right-6 space-y-4 text-white">
-            <Badge variant={statusVariant(event.status)}>{STATUS_LABEL[event.status]}</Badge>
-            <h1 className="max-w-4xl text-3xl font-extrabold tracking-tight md:text-5xl">{event.title}</h1>
-            <p className="max-w-3xl text-sm leading-relaxed text-white/80 md:text-base">{event.description}</p>
-          </div>
-        </div>
+    <main className="bg-background px-4 py-8 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-[1480px] space-y-6">
+        <Button variant="ghost" onClick={() => router.push("/events")} className="rounded-xl text-primary hover:bg-primary-soft hover:text-primary-hover">
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          Quay l?i danh sách
+        </Button>
 
-        <div className="grid gap-8 p-6 md:p-8 xl:grid-cols-[minmax(0,1fr)_390px]">
-          <div className="space-y-6">
-            <div className="grid gap-4 md:grid-cols-3">
-              <InfoCard icon={<CalendarDays className="h-5 w-5" />} title="Thời gian" value={formatDateTime(event.startAt)} />
-              <InfoCard icon={<MapPin className="h-5 w-5" />} title="Địa điểm" value={event.locationName} />
-              <InfoCard icon={<Ticket className="h-5 w-5" />} title="Sức chứa" value={`${event.registeredCount}/${event.capacity}`} />
+        <section className="overflow-hidden rounded-hero border border-border bg-card shadow-card">
+          <div className="relative min-h-[380px] overflow-hidden bg-primary-soft md:min-h-[480px]">
+            {event.coverImageUrl ? (
+              <AppImage
+                src={event.coverImageUrl}
+                alt={event.title}
+                fill
+                priority
+                fetchPriority="high"
+                sizes="100vw"
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <div className="absolute inset-0 flex items-center justify-center text-primary">
+                <ImageIcon className="h-16 w-16" aria-hidden="true" />
+              </div>
+            )}
+            <div className="absolute inset-0 bg-image-scrim-strong" />
+            <div className="absolute bottom-6 left-6 right-6 grid gap-6 text-primary-foreground lg:grid-cols-[minmax(0,1fr)_360px] lg:items-end">
+              <div className="space-y-4">
+                <Badge className={`rounded-full border shadow-none ${getStatusTone(event.status)}`}>
+                  {STATUS_LABEL[event.status]}
+                </Badge>
+                <h1 className="max-w-4xl text-h2 font-bold tracking-title md:text-display">{event.title}</h1>
+                <p className="max-w-3xl text-body-sm leading-relaxed text-primary-foreground/82 md:text-body">{event.description}</p>
+              </div>
+              <div className="rounded-3xl border border-card/20 bg-card/14 p-4 backdrop-blur-md">
+                <p className="text-caption font-bold uppercase tracking-eyebrow text-primary-foreground/75">Ðang ký</p>
+                <div className="mt-3 flex items-end justify-between">
+                  <p className="text-h2 font-bold">{event.registeredCount}/{event.capacity}</p>
+                  <p className="text-body-sm font-semibold text-primary-foreground/80">{Math.round(fillRate)}%</p>
+                </div>
+                <div className="mt-4 h-2 overflow-hidden rounded-full bg-card/20">
+                  <div className="h-full rounded-full bg-card" style={{ width: `${fillRate}%` }} />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid gap-8 p-6 md:p-6 xl:grid-cols-[minmax(0,1fr)_390px]">
+            <div className="space-y-6">
+              <div className="grid gap-4 md:grid-cols-3">
+                <InfoCard icon={<CalendarDays className="h-5 w-5" />} title="Th?i gian" value={formatDateTime(event.startAt)} />
+                <InfoCard icon={<MapPin className="h-5 w-5" />} title="Ð?a di?m" value={event.locationName} />
+                <InfoCard icon={<Ticket className="h-5 w-5" />} title="S?c ch?a" value={`${event.registeredCount}/${event.capacity}`} />
+              </div>
+
+              <Card className="rounded-4xl border-border bg-card">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2 text-h4 font-bold text-foreground">
+                    <Clock3 className="h-5 w-5 text-primary" aria-hidden="true" />
+                    Timeline chuong trình
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {event.agenda.length === 0 ? (
+                    <EmptyPanel>L?ch trình s? du?c c?p nh?t s?m.</EmptyPanel>
+                  ) : (
+                    event.agenda.map((item, index) => (
+                      <div key={item.id} className="flex gap-4">
+                        <div className="flex flex-col items-center">
+                          <span className="flex h-10 w-10 items-center justify-center rounded-2xl border border-border bg-primary-soft text-body-sm font-bold text-primary">
+                            {index + 1}
+                          </span>
+                          {index < event.agenda.length - 1 && <span className="mt-2 h-full min-h-8 w-px bg-border" />}
+                        </div>
+                        <div className="flex-1 rounded-2xl border border-border bg-background p-4">
+                          <p className="text-caption font-bold uppercase tracking-eyebrow text-primary">
+                            {formatDateTime(item.startAt)} - {formatDateTime(item.endAt)}
+                          </p>
+                          <h3 className="mt-2 font-bold text-foreground">{item.title}</h3>
+                          {item.description && <p className="mt-1 text-body-sm leading-relaxed text-muted-foreground">{item.description}</p>}
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </CardContent>
+              </Card>
+
+              {event.speakers.length > 0 && (
+                <Card className="rounded-4xl border-border bg-card">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2 text-foreground">
+                      <Mic2 className="h-5 w-5 text-primary" aria-hidden="true" />
+                      Di?n gi?
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="grid gap-3 md:grid-cols-2">
+                    {event.speakers.map((speaker) => (
+                      <div key={speaker.id} className="rounded-2xl border border-border bg-background p-4">
+                        <p className="font-bold text-foreground">{speaker.fullName}</p>
+                        <p className="mt-1 text-body-sm text-muted-foreground">{[speaker.title, speaker.organization].filter(Boolean).join(" - ")}</p>
+                        {speaker.bio && <p className="mt-3 line-clamp-3 text-body-sm leading-relaxed text-muted-foreground">{speaker.bio}</p>}
+                      </div>
+                    ))}
+                  </CardContent>
+                </Card>
+              )}
+
+              <Card className="rounded-4xl border-border bg-card">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2 text-foreground">
+                    <ImageIcon className="h-5 w-5 text-primary" aria-hidden="true" />
+                    Gallery s? ki?n
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {event.gallery.length === 0 ? (
+                    <EmptyPanel>Hình ?nh s? ki?n s? du?c c?p nh?t sau.</EmptyPanel>
+                  ) : (
+                    <div className="grid gap-3 md:grid-cols-3">
+                      {event.gallery.map((item) => (
+                        <figure key={item.id} className="group overflow-hidden rounded-2xl border border-border bg-background">
+                          <AppImage src={item.imageUrl} alt={item.altText ?? event.title} width={520} height={390} className="aspect-[4/3] w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                          {item.caption && <figcaption className="p-3 text-caption font-medium text-muted-foreground">{item.caption}</figcaption>}
+                        </figure>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
             </div>
 
-            <Card className="rounded-[28px] border-gray-100">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-xl font-extrabold">
-                  <Clock3 className="h-5 w-5 text-emerald-700" /> Lịch trình
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {event.agenda.map((item) => (
-                  <div key={item.id} className="rounded-2xl border border-gray-100 bg-[#FAF9F6] p-4">
-                    <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">
-                      {formatDateTime(item.startAt)} - {formatDateTime(item.endAt)}
-                    </p>
-                    <h3 className="mt-2 font-bold text-gray-950">{item.title}</h3>
-                    {item.description && <p className="mt-1 text-sm text-gray-600">{item.description}</p>}
+            <aside className="space-y-5 xl:sticky xl:top-24 xl:self-start">
+              <Card className="rounded-4xl border-border bg-background">
+                <CardHeader>
+                  <CardTitle className="text-foreground">Ðang ký tham gia</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-5">
+                  <div className="grid grid-cols-2 gap-3">
+                    <Metric label="Còn l?i" value={event.remainingCapacity} />
+                    <Metric label="Ðã dang ký" value={event.registeredCount} />
                   </div>
-                ))}
-              </CardContent>
-            </Card>
-
-            {event.speakers.length > 0 && (
-              <Card className="rounded-[28px] border-gray-100">
-                <CardHeader><CardTitle>Dien gia</CardTitle></CardHeader>
-                <CardContent className="grid gap-3 md:grid-cols-2">
-                  {event.speakers.map((speaker) => (
-                    <div key={speaker.id} className="rounded-2xl border border-gray-100 bg-white p-4">
-                      <p className="font-bold text-gray-950">{speaker.fullName}</p>
-                      <p className="text-sm text-gray-500">{[speaker.title, speaker.organization].filter(Boolean).join(" - ")}</p>
+                  <p className="text-body-sm text-muted-foreground">H?n dang ký: {formatDateTime(event.registrationDeadline)}</p>
+                  {event.registeredByCurrentUser ? (
+                    <div className="space-y-4">
+                      <div className="rounded-2xl border border-border bg-primary-soft p-4 text-primary">
+                        <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+                        <p className="mt-2 text-body-sm font-bold">B?n dã dang ký s? ki?n này.</p>
+                        <p className="mt-1 text-caption font-semibold text-primary/80">
+                          Vé QR s? du?c dùng t?i c?ng check-in.
+                        </p>
+                      </div>
+                      <Button variant="outline" className="w-full rounded-xl border-border text-primary hover:bg-primary-soft" onClick={handleCancel} disabled={cancelMutation.isPending}>
+                        H?y dang ký
+                      </Button>
                     </div>
-                  ))}
-                </CardContent>
-              </Card>
-            )}
-
-            {event.gallery.length > 0 && (
-              <Card className="rounded-[28px] border-gray-100">
-                <CardHeader><CardTitle>Thu vien su kien</CardTitle></CardHeader>
-                <CardContent className="grid gap-3 md:grid-cols-3">
-                  {event.gallery.map((item) => (
-                    <AppImage key={item.id} src={item.imageUrl} alt={item.altText ?? event.title} width={480} height={360} className="aspect-[4/3] w-full rounded-2xl object-cover" />
-                  ))}
-                </CardContent>
-              </Card>
-            )}
-          </div>
-
-          <aside className="space-y-5 xl:sticky xl:top-24 xl:self-start">
-            <Card className="rounded-[28px] border-emerald-100 bg-[linear-gradient(180deg,#ffffff_0%,#f1fbf5_100%)]">
-              <CardHeader>
-                <CardTitle>Đăng ký tham gia</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-5">
-                <div className="grid grid-cols-2 gap-3">
-                  <Metric label="Còn lại" value={event.remainingCapacity} />
-                  <Metric label="Đã đăng ký" value={event.registeredCount} />
-                </div>
-                <p className="text-sm text-gray-600">Hạn đăng ký: {formatDateTime(event.registrationDeadline)}</p>
-                {event.registeredByCurrentUser ? (
-                  <div className="space-y-4">
-                    <div className="rounded-2xl border border-emerald-200 bg-white p-4 text-emerald-800">
-                      <CheckCircle2 className="h-5 w-5" />
-                      <p className="mt-2 text-sm font-bold">Bạn đã đăng ký sự kiện này.</p>
-                    </div>
-                    <Button variant="outline" className="w-full rounded-2xl" onClick={handleCancel} disabled={cancelMutation.isPending}>
-                      Hủy đăng ký
+                  ) : (
+                    <Button className="w-full rounded-xl bg-primary text-primary-foreground hover:bg-primary-hover active:bg-primary-active" onClick={handleRegister} disabled={!event.registrationOpen || !canAct || registerMutation.isPending}>
+                      {event.registrationOpen ? "Ðang ký gi? ch?" : "Ðang ký dã dóng"}
                     </Button>
+                  )}
+                  <div className="rounded-2xl border border-dashed border-border bg-card p-4 text-center">
+                    <QrCode className="mx-auto h-8 w-8 text-primary" aria-hidden="true" />
+                    <p className="mt-2 text-caption text-muted-foreground">Vé QR s? du?c c?p sau khi dang ký và dùng cho check-in t?i s? ki?n.</p>
                   </div>
-                ) : (
-                  <Button className="w-full rounded-2xl bg-[#014D2D]" onClick={handleRegister} disabled={!event.registrationOpen || !canAct || registerMutation.isPending}>
-                    {event.registrationOpen ? "Đăng ký giữ chỗ" : "Đăng ký đã đóng"}
-                  </Button>
-                )}
-                <div className="rounded-2xl border border-dashed border-emerald-200 bg-white p-4 text-center">
-                  <QrCode className="mx-auto h-8 w-8 text-emerald-700" />
-                  <p className="mt-2 text-xs text-gray-500">Vé QR sẽ hiển thị trong phản hồi đăng ký và khu vực admin check-in.</p>
-                </div>
-              </CardContent>
-            </Card>
-          </aside>
-        </div>
-      </section>
+                </CardContent>
+              </Card>
+
+              <Card className="rounded-4xl border-border bg-card">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2 text-foreground">
+                    <QrCode className="h-5 w-5 text-primary" aria-hidden="true" />
+                    Quy trình di?m danh
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {[
+                    ["Ðang ký", "Gi? ch? b?ng tài kho?n h?c gi?."],
+                    ["Nh?n vé QR", "Vé dùng d? xác minh t?i s? ki?n."],
+                    ["Check-in", "Ban t? ch?c quét QR d? ghi nh?n tham d?."],
+                  ].map(([title, description], index) => (
+                    <div key={title} className="flex gap-3">
+                      <div className="flex flex-col items-center">
+                        <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary-soft text-caption font-bold text-primary">
+                          {index + 1}
+                        </span>
+                        {index < 2 && <span className="mt-2 h-8 w-px bg-border" />}
+                      </div>
+                      <div>
+                        <p className="text-body-sm font-bold text-foreground">{title}</p>
+                        <p className="mt-1 text-caption leading-relaxed text-muted-foreground">{description}</p>
+                      </div>
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
+            </aside>
+          </div>
+        </section>
+      </div>
     </main>
   );
 }
 
 function InfoCard({ icon, title, value }: { icon: ReactNode; title: string; value: string }) {
   return (
-    <Card className="rounded-[24px] border-gray-100 bg-[#FAF9F6]">
+    <Card className="rounded-2xl border-border bg-background">
       <CardContent className="flex gap-3 p-4">
-        <div className="text-emerald-700">{icon}</div>
+        <div className="text-primary">{icon}</div>
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-gray-400">{title}</p>
-          <p className="mt-1 text-sm font-semibold text-gray-950">{value}</p>
+          <p className="text-caption font-bold tracking-eyebrow text-muted-foreground">{title}</p>
+          <p className="mt-1 text-body-sm font-semibold text-foreground">{value}</p>
         </div>
       </CardContent>
     </Card>
   );
 }
 
+function EmptyPanel({ children }: { children: ReactNode }) {
+  return (
+    <div className="rounded-2xl border border-dashed border-border bg-background px-4 py-8 text-center text-body-sm font-medium text-muted-foreground">
+      {children}
+    </div>
+  );
+}
+
 export function RegistrationTicketPreview({ qrToken }: { qrToken: string }) {
   return (
-    <div className="rounded-[24px] border border-emerald-100 bg-white p-4">
-      <PixelQrCode code={qrToken} className="mx-auto rounded-2xl border border-gray-100 p-2" />
-      <p className="mt-3 break-all text-center font-mono text-xs text-gray-500">{qrToken}</p>
+    <div className="rounded-2xl border border-border bg-card p-4">
+      <PixelQrCode code={qrToken} className="mx-auto rounded-2xl border border-border p-2" />
+      <p className="mt-3 break-all text-center font-mono text-caption text-muted-foreground">{qrToken}</p>
     </div>
   );
 }

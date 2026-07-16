@@ -1,6 +1,6 @@
 import { apiRequest } from "@/services/api/apiClient";
 import { buildApiUrl } from "@/config/api";
-import { getAuthSession } from "@/services/auth/authStore";
+import { ensureValidAccessToken } from "@/services/auth/authStore";
 import type { PageResult } from "@/types/event";
 
 export interface NotificationResponse {
@@ -113,14 +113,25 @@ function parseSseBlock(block: string): NotificationStreamEvent | null {
     return null;
   }
 
-  const data = JSON.parse(dataLines.join("\n"));
+  const rawData = dataLines.join("\n").trim();
+  if (!rawData) {
+    return null;
+  }
+
+  let data: NotificationUnreadCountResponse | NotificationResponse;
+  try {
+    data = JSON.parse(rawData) as NotificationUnreadCountResponse | NotificationResponse;
+  } catch (error) {
+    console.warn("Skipped invalid notification stream payload", error);
+    return null;
+  }
 
   if (eventName === "connected") {
-    return { event: "connected", data };
+    return { event: "connected", data: data as NotificationUnreadCountResponse };
   }
 
   if (eventName === "notification") {
-    return { event: "notification", data };
+    return { event: "notification", data: data as NotificationResponse };
   }
 
   return null;
@@ -130,7 +141,7 @@ export async function subscribeToNotificationStream(
   onEvent: (event: NotificationStreamEvent) => void,
   signal?: AbortSignal,
 ) {
-  const token = getAuthSession()?.accessToken;
+  const token = await ensureValidAccessToken();
 
   if (!token) {
     return;
@@ -141,6 +152,7 @@ export async function subscribeToNotificationStream(
       Accept: "text/event-stream",
       Authorization: `Bearer ${token}`,
     },
+    credentials: "include",
     signal,
   });
 

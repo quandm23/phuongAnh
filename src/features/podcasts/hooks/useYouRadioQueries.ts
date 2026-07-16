@@ -1,6 +1,7 @@
 ﻿"use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousPageData, queryGcTime, queryStaleTime } from "@/config/queryPolicy";
 import {
   createAdminYouRadioCategory,
   createAdminYouRadioEpisode,
@@ -39,15 +40,31 @@ export const youRadioQueryKeys = {
 };
 
 export function useYouRadioCategories() {
-  return useQuery({ queryKey: youRadioQueryKeys.categories(), queryFn: listYouRadioCategories });
+  return useQuery({
+    queryKey: youRadioQueryKeys.categories(),
+    queryFn: listYouRadioCategories,
+    staleTime: queryStaleTime.masterData,
+    gcTime: queryGcTime.masterData,
+  });
 }
 
 export function useYouRadioEpisodes(params: YouRadioEpisodeListParams = {}) {
-  return useQuery({ queryKey: youRadioQueryKeys.episodes(params), queryFn: () => listYouRadioEpisodes(params) });
+  return useQuery({
+    queryKey: youRadioQueryKeys.episodes(params),
+    queryFn: () => listYouRadioEpisodes(params),
+    placeholderData: keepPreviousPageData,
+    staleTime: queryStaleTime.medium,
+    gcTime: queryGcTime.medium,
+  });
 }
 
 export function useFeaturedYouRadioEpisodes(limit = 6) {
-  return useQuery({ queryKey: youRadioQueryKeys.featured(limit), queryFn: () => listFeaturedYouRadioEpisodes(limit) });
+  return useQuery({
+    queryKey: youRadioQueryKeys.featured(limit),
+    queryFn: () => listFeaturedYouRadioEpisodes(limit),
+    staleTime: queryStaleTime.medium,
+    gcTime: queryGcTime.medium,
+  });
 }
 
 export function useYouRadioEpisode(slug: string | null) {
@@ -55,11 +72,18 @@ export function useYouRadioEpisode(slug: string | null) {
     queryKey: slug ? youRadioQueryKeys.detail(slug) : [...youRadioQueryKeys.all, "detail", "empty"],
     queryFn: () => getYouRadioEpisode(slug ?? ""),
     enabled: Boolean(slug),
+    staleTime: queryStaleTime.medium,
+    gcTime: queryGcTime.medium,
   });
 }
 
 export function useMyYouRadioHistory() {
-  return useQuery({ queryKey: youRadioQueryKeys.history(), queryFn: () => listMyYouRadioHistory() });
+  return useQuery({
+    queryKey: youRadioQueryKeys.history(),
+    queryFn: () => listMyYouRadioHistory(),
+    staleTime: queryStaleTime.short,
+    gcTime: queryGcTime.short,
+  });
 }
 
 export function useSaveYouRadioWatchProgress() {
@@ -71,34 +95,57 @@ export function useSaveYouRadioWatchProgress() {
 }
 
 export function useAdminYouRadioCategories(params: YouRadioCategoryListParams = {}) {
-  return useQuery({ queryKey: youRadioQueryKeys.adminCategories(params), queryFn: () => listAdminYouRadioCategories(params) });
+  return useQuery({
+    queryKey: youRadioQueryKeys.adminCategories(params),
+    queryFn: () => listAdminYouRadioCategories(params),
+    placeholderData: keepPreviousPageData,
+    staleTime: queryStaleTime.short,
+    gcTime: queryGcTime.medium,
+  });
 }
 
 export function useAdminYouRadioEpisodes(params: YouRadioEpisodeListParams = {}) {
-  return useQuery({ queryKey: youRadioQueryKeys.adminEpisodes(params), queryFn: () => listAdminYouRadioEpisodes(params) });
+  return useQuery({
+    queryKey: youRadioQueryKeys.adminEpisodes(params),
+    queryFn: () => listAdminYouRadioEpisodes(params),
+    placeholderData: keepPreviousPageData,
+    staleTime: queryStaleTime.short,
+    gcTime: queryGcTime.medium,
+  });
+}
+
+function invalidateYouRadioCategories(queryClient: ReturnType<typeof useQueryClient>) {
+  queryClient.invalidateQueries({ queryKey: youRadioQueryKeys.categories() });
+  queryClient.invalidateQueries({ queryKey: [...youRadioQueryKeys.all, "admin", "categories"] });
+}
+
+function invalidateYouRadioEpisodes(queryClient: ReturnType<typeof useQueryClient>) {
+  queryClient.invalidateQueries({ queryKey: [...youRadioQueryKeys.all, "episodes"] });
+  queryClient.invalidateQueries({ queryKey: [...youRadioQueryKeys.all, "featured"] });
+  queryClient.invalidateQueries({ queryKey: [...youRadioQueryKeys.all, "admin", "episodes"] });
 }
 
 export function useCreateAdminYouRadioCategory() {
   const queryClient = useQueryClient();
-  return useMutation({ mutationFn: (payload: YouRadioCategoryRequest) => createAdminYouRadioCategory(payload), onSuccess: () => queryClient.invalidateQueries({ queryKey: youRadioQueryKeys.all }) });
+  return useMutation({ mutationFn: (payload: YouRadioCategoryRequest) => createAdminYouRadioCategory(payload), onSuccess: () => invalidateYouRadioCategories(queryClient) });
 }
 
 export function useUpdateAdminYouRadioCategory() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ categoryId, payload }: { categoryId: string; payload: YouRadioCategoryRequest }) => updateAdminYouRadioCategory(categoryId, payload),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: youRadioQueryKeys.all }),
+    onSuccess: () => invalidateYouRadioCategories(queryClient),
   });
 }
 
 export function useDeleteAdminYouRadioCategory() {
   const queryClient = useQueryClient();
-  return useMutation({ mutationFn: (categoryId: string) => deleteAdminYouRadioCategory(categoryId), onSuccess: () => queryClient.invalidateQueries({ queryKey: youRadioQueryKeys.all }) });
+  return useMutation({ mutationFn: (categoryId: string) => deleteAdminYouRadioCategory(categoryId), onSuccess: () => invalidateYouRadioCategories(queryClient) });
 }
 
 export function useCreateAdminYouRadioEpisode() {
   const queryClient = useQueryClient();
-  return useMutation({ mutationFn: (payload: YouRadioEpisodeRequest) => createAdminYouRadioEpisode(payload), onSuccess: () => queryClient.invalidateQueries({ queryKey: youRadioQueryKeys.all }) });
+  return useMutation({ mutationFn: (payload: YouRadioEpisodeRequest) => createAdminYouRadioEpisode(payload), onSuccess: () => invalidateYouRadioEpisodes(queryClient) });
 }
 
 export function useUpdateAdminYouRadioEpisode() {
@@ -106,7 +153,7 @@ export function useUpdateAdminYouRadioEpisode() {
   return useMutation({
     mutationFn: ({ episodeId, payload }: { episodeId: string; payload: YouRadioEpisodeRequest }) => updateAdminYouRadioEpisode(episodeId, payload),
     onSuccess: (episode) => {
-      queryClient.invalidateQueries({ queryKey: youRadioQueryKeys.all });
+      invalidateYouRadioEpisodes(queryClient);
       queryClient.setQueryData(youRadioQueryKeys.detail(episode.slug), episode);
     },
   });
@@ -117,7 +164,7 @@ export function useUpdateAdminYouRadioEpisodeStatus() {
   return useMutation({
     mutationFn: ({ episodeId, status }: { episodeId: string; status: YouRadioEpisodeStatus }) => updateAdminYouRadioEpisodeStatus(episodeId, status),
     onSuccess: (episode) => {
-      queryClient.invalidateQueries({ queryKey: youRadioQueryKeys.all });
+      invalidateYouRadioEpisodes(queryClient);
       queryClient.setQueryData(youRadioQueryKeys.detail(episode.slug), episode);
     },
   });
@@ -125,5 +172,5 @@ export function useUpdateAdminYouRadioEpisodeStatus() {
 
 export function useDeleteAdminYouRadioEpisode() {
   const queryClient = useQueryClient();
-  return useMutation({ mutationFn: (episodeId: string) => deleteAdminYouRadioEpisode(episodeId), onSuccess: () => queryClient.invalidateQueries({ queryKey: youRadioQueryKeys.all }) });
+  return useMutation({ mutationFn: (episodeId: string) => deleteAdminYouRadioEpisode(episodeId), onSuccess: () => invalidateYouRadioEpisodes(queryClient) });
 }

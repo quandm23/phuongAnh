@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousPageData, queryGcTime, queryStaleTime } from "@/config/queryPolicy";
 import {
   approveAdminPin,
   approveScholar,
@@ -30,19 +31,43 @@ export const adminQueryKeys = {
 };
 
 export function useAdminScholars(params: AdminScholarListParams = {}) {
-  return useQuery({ queryKey: adminQueryKeys.scholars(params), queryFn: () => listAdminScholars(params) });
+  return useQuery({
+    queryKey: adminQueryKeys.scholars(params),
+    queryFn: () => listAdminScholars(params),
+    placeholderData: keepPreviousPageData,
+    staleTime: queryStaleTime.short,
+    gcTime: queryGcTime.medium,
+  });
 }
 
 export function useAdminCycles(params: AdminListParams = {}) {
-  return useQuery({ queryKey: adminQueryKeys.cycles(params), queryFn: () => listAdminCycles(params) });
+  return useQuery({
+    queryKey: adminQueryKeys.cycles(params),
+    queryFn: () => listAdminCycles(params),
+    placeholderData: keepPreviousPageData,
+    staleTime: queryStaleTime.long,
+    gcTime: queryGcTime.long,
+  });
 }
 
 export function useAdminIslands(params: AdminListParams = {}) {
-  return useQuery({ queryKey: adminQueryKeys.islands(params), queryFn: () => listAdminIslands(params) });
+  return useQuery({
+    queryKey: adminQueryKeys.islands(params),
+    queryFn: () => listAdminIslands(params),
+    placeholderData: keepPreviousPageData,
+    staleTime: queryStaleTime.long,
+    gcTime: queryGcTime.long,
+  });
 }
 
 export function useAdminPins(params: AdminPinListParams = {}) {
-  return useQuery({ queryKey: adminQueryKeys.pins(params), queryFn: () => listAdminPins(params) });
+  return useQuery({
+    queryKey: adminQueryKeys.pins(params),
+    queryFn: () => listAdminPins(params),
+    placeholderData: keepPreviousPageData,
+    staleTime: queryStaleTime.short,
+    gcTime: queryGcTime.medium,
+  });
 }
 
 function updatePagedItem<T extends { id: string }>(page: PageResult<T> | undefined, itemId: string, updater: (item: T) => T) {
@@ -60,7 +85,7 @@ export function useApproveScholar() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (scholarId: string) => approveScholar(scholarId),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: adminQueryKeys.all }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: [...adminQueryKeys.all, "scholars"] }),
   });
 }
 
@@ -69,7 +94,7 @@ export function useRejectScholar() {
   return useMutation({
     mutationFn: ({ scholarId, reason }: { scholarId: string; reason?: string }) =>
       rejectScholar(scholarId, reason),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: adminQueryKeys.all }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: [...adminQueryKeys.all, "scholars"] }),
   });
 }
 
@@ -88,7 +113,7 @@ export function useUpdateAdminCycle() {
     onError: (_error, _variables, context) => {
       context?.previous.forEach(([key, data]) => queryClient.setQueryData(key, data));
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: adminQueryKeys.all }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: [...adminQueryKeys.all, "cycles"] }),
   });
 }
 
@@ -107,7 +132,7 @@ export function useUpdateAdminIsland() {
     onError: (_error, _variables, context) => {
       context?.previous.forEach(([key, data]) => queryClient.setQueryData(key, data));
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: adminQueryKeys.all }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: [...adminQueryKeys.all, "islands"] }),
   });
 }
 
@@ -126,7 +151,7 @@ export function useApproveAdminPin() {
     onError: (_error, _variables, context) => {
       context?.previous.forEach(([key, data]) => queryClient.setQueryData(key, data));
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: adminQueryKeys.all }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: [...adminQueryKeys.all, "pins"] }),
   });
 }
 
@@ -145,6 +170,6 @@ export function useRejectAdminPin() {
     onError: (_error, _variables, context) => {
       context?.previous.forEach(([key, data]) => queryClient.setQueryData(key, data));
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: adminQueryKeys.all }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: [...adminQueryKeys.all, "pins"] }),
   });
 }

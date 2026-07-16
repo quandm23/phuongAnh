@@ -1,8 +1,10 @@
-"use client";
+﻿"use client";
 
-import { motion } from "motion/react";
+import { useCallback, useMemo } from "react";
+import { m } from "motion/react";
+import dynamic from "next/dynamic";
 import { toast } from "sonner";
-import { AdminPanel, type AdminTab } from "@/features/admin/components/AdminPanel";
+import type { AdminTab } from "@/features/admin/components/AdminPanel";
 import { AdminAccessGuard } from "@/features/admin/components/AdminAccessGuard";
 import { ADMIN_ROUTES } from "@/features/admin/config/adminRoutes";
 import {
@@ -23,10 +25,24 @@ import {
 } from "@/services/adapters/legacyAdapters";
 import type { EventDraft, MapCycle, MapPin } from "@/types/app";
 import type { EventStatus, EventUpsertRequest } from "@/types/event";
+import { slidePreset } from "@/lib/motion";
 
 interface AdminRoutePageProps {
   tab: AdminTab;
 }
+
+const AdminPanel = dynamic(
+  () => import("@/features/admin/components/AdminPanel").then((mod) => mod.AdminPanel),
+  {
+    loading: () => (
+      <div className="w-full space-y-6 px-6 py-10 lg:px-8">
+        {Array.from({ length: 4 }).map((_, index) => (
+          <div key={index} className="h-36 animate-pulse rounded-3xl bg-primary-soft" />
+        ))}
+      </div>
+    ),
+  },
+);
 
 function toApiStatus(status: EventDraft["status"]): EventStatus {
   switch (status) {
@@ -120,18 +136,28 @@ export function AdminRoutePage({ tab }: AdminRoutePageProps) {
   const approvePinMutation = useApproveAdminPin();
   const rejectPinMutation = useRejectAdminPin();
 
-  const scholars = scholarsQuery.data?.content.map(scholarFromProfile) ?? [];
-  const events = eventsQuery.data?.content.map(toLegacyEvent) ?? [];
-  const cycles = cyclesQuery.data?.content ?? [];
-  const islands = islandsQuery.data?.content ?? [];
-  const pins = (pinsQuery.data?.content ?? []).map((pin) => ({
-    ...pin,
-    scholarDisplayName: pin.scholarName,
-    avatarUrl: "",
-    headline: pin.note,
-    ownedByCurrentUser: false,
-    verification: { status: "PENDING", verified: false, verifiedAt: null },
-  })) as MapPin[];
+  const scholars = useMemo(
+    () => scholarsQuery.data?.content.map(scholarFromProfile) ?? [],
+    [scholarsQuery.data],
+  );
+  const events = useMemo(
+    () => eventsQuery.data?.content.map(toLegacyEvent) ?? [],
+    [eventsQuery.data],
+  );
+  const cycles = useMemo(() => cyclesQuery.data?.content ?? [], [cyclesQuery.data]);
+  const islands = useMemo(() => islandsQuery.data?.content ?? [], [islandsQuery.data]);
+  const pins = useMemo(
+    () =>
+      (pinsQuery.data?.content ?? []).map((pin) => ({
+        ...pin,
+        scholarDisplayName: pin.scholarName,
+        avatarUrl: "",
+        headline: pin.note,
+        ownedByCurrentUser: false,
+        verification: { status: "PENDING", verified: false, verifiedAt: null },
+      })) as MapPin[],
+    [pinsQuery.data],
+  );
 
   const isLoading =
     scholarsQuery.isLoading ||
@@ -141,23 +167,89 @@ export function AdminRoutePage({ tab }: AdminRoutePageProps) {
     eventsQuery.isLoading;
 
   const error = scholarsQuery.error || cyclesQuery.error || islandsQuery.error || pinsQuery.error || eventsQuery.error;
+  const eventMutationPending = createEventMutation.isPending || updateEventMutation.isPending || deleteEventMutation.isPending;
+  const pinMutationPending = approvePinMutation.isPending || rejectPinMutation.isPending;
+
+  const handleCreateEvent = useCallback(async (draft: EventDraft) => {
+    try {
+      const event = await createEventMutation.mutateAsync(toEventPayload(draft));
+      toast.success("Đã tạo sự kiện.");
+      return event.id;
+    } catch (error) {
+      toast.error(getErrorMessage(error));
+      throw error;
+    }
+  }, [createEventMutation]);
+
+  const handleUpdateEvent = useCallback(async (eventId: string, draft: EventDraft) => {
+    try {
+      await updateEventMutation.mutateAsync({ eventId, payload: toEventPayload(draft) });
+      toast.success("Đã cập nhật sự kiện.");
+    } catch (error) {
+      toast.error(getErrorMessage(error));
+      throw error;
+    }
+  }, [updateEventMutation]);
+
+  const handleDeleteEvent = useCallback(async (eventId: string) => {
+    try {
+      await deleteEventMutation.mutateAsync(eventId);
+      toast.success("Đã xóa sự kiện.");
+    } catch (error) {
+      toast.error(getErrorMessage(error));
+      throw error;
+    }
+  }, [deleteEventMutation]);
+
+  const handleAdvanceCycle = useCallback((cycle: MapCycle, nextStatus: string) => {
+    void updateCycleMutation
+      .mutateAsync({ cycleId: cycle.id, payload: toCyclePayload(cycle, nextStatus) })
+      .then(() => toast.success("Đã cập nhật trạng thái khóa."))
+      .catch((error) => toast.error(getErrorMessage(error)));
+  }, [updateCycleMutation]);
+
+  const handleApprovePin = useCallback((pinId: string) => {
+    void approvePinMutation
+      .mutateAsync({ pinId })
+      .then(() => toast.success("Đã duyệt ghim."))
+      .catch((error) => toast.error(getErrorMessage(error)));
+  }, [approvePinMutation]);
+
+  const handleRejectPin = useCallback((pinId: string, reason?: string) => {
+    void rejectPinMutation
+      .mutateAsync({ pinId, reason })
+      .then(() => toast.success("Đã từ chối ghim."))
+      .catch((error) => toast.error(getErrorMessage(error)));
+  }, [rejectPinMutation]);
+
+  const handleApproveScholar = useCallback((scholarId: string) => {
+    void approveScholarMutation
+      .mutateAsync(scholarId)
+      .then(() => toast.success("Đã duyệt xác minh học giả."))
+      .catch((error) => toast.error(getErrorMessage(error)));
+  }, [approveScholarMutation]);
+
+  const handleRejectScholar = useCallback((scholarId: string) => {
+    void rejectScholarMutation
+      .mutateAsync({ scholarId })
+      .then(() => toast.success("Đã từ chối xác minh học giả."))
+      .catch((error) => toast.error(getErrorMessage(error)));
+  }, [rejectScholarMutation]);
 
   return (
     <AdminAccessGuard allowedRoles={ADMIN_ROUTES[tab].allowedRoles}>
-      <motion.div
-        initial={{ opacity: 0, y: 15 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3 }}
+      <m.div
+        {...slidePreset}
       >
         {isLoading ? (
-          <div className="mx-auto max-w-[1480px] space-y-6 px-6 py-10 lg:px-10">
+          <div className="w-full space-y-6 px-6 py-10 lg:px-8">
             {Array.from({ length: 4 }).map((_, index) => (
-              <div key={index} className="h-36 animate-pulse rounded-[28px] bg-emerald-50" />
+              <div key={index} className="h-36 animate-pulse rounded-3xl bg-primary-soft" />
             ))}
           </div>
         ) : error ? (
           <div className="mx-auto max-w-3xl px-6 py-16">
-            <div className="rounded-[28px] border border-rose-100 bg-rose-50 p-6 text-sm font-semibold text-rose-700">
+            <div className="rounded-3xl border border-destructive/20 bg-destructive/10 p-6 text-body-sm font-semibold text-destructive">
               {error instanceof Error ? error.message : "Không thể tải dữ liệu quản trị."}
             </div>
           </div>
@@ -169,70 +261,20 @@ export function AdminRoutePage({ tab }: AdminRoutePageProps) {
             cycles={cycles}
             islands={islands}
             pins={pins}
-            eventMutationPending={createEventMutation.isPending || updateEventMutation.isPending || deleteEventMutation.isPending}
-            onCreateEvent={async (draft) => {
-              try {
-                const event = await createEventMutation.mutateAsync(toEventPayload(draft));
-                toast.success("Đã tạo sự kiện.");
-                return event.id;
-              } catch (error) {
-                toast.error(getErrorMessage(error));
-                throw error;
-              }
-            }}
-            onUpdateEvent={async (eventId, draft) => {
-              try {
-                await updateEventMutation.mutateAsync({ eventId, payload: toEventPayload(draft) });
-                toast.success("Đã cập nhật sự kiện.");
-              } catch (error) {
-                toast.error(getErrorMessage(error));
-                throw error;
-              }
-            }}
-            onDeleteEvent={async (eventId) => {
-              try {
-                await deleteEventMutation.mutateAsync(eventId);
-                toast.success("Đã xóa sự kiện.");
-              } catch (error) {
-                toast.error(getErrorMessage(error));
-                throw error;
-              }
-            }}
+            eventMutationPending={eventMutationPending}
+            onCreateEvent={handleCreateEvent}
+            onUpdateEvent={handleUpdateEvent}
+            onDeleteEvent={handleDeleteEvent}
             cycleMutationPending={updateCycleMutation.isPending}
-            onAdvanceCycle={(cycle, nextStatus) => {
-              void updateCycleMutation
-                .mutateAsync({ cycleId: cycle.id, payload: toCyclePayload(cycle, nextStatus) })
-                .then(() => toast.success("Đã cập nhật trạng thái khóa."))
-                .catch((error) => toast.error(getErrorMessage(error)));
-            }}
-            pinMutationPending={approvePinMutation.isPending || rejectPinMutation.isPending}
-            onApprovePin={(pinId) => {
-              void approvePinMutation
-                .mutateAsync({ pinId })
-                .then(() => toast.success("Đã duyệt ghim."))
-                .catch((error) => toast.error(getErrorMessage(error)));
-            }}
-            onRejectPin={(pinId, reason) => {
-              void rejectPinMutation
-                .mutateAsync({ pinId, reason })
-                .then(() => toast.success("Đã từ chối ghim."))
-                .catch((error) => toast.error(getErrorMessage(error)));
-            }}
-            onApproveScholar={(scholarId) => {
-              void approveScholarMutation
-                .mutateAsync(scholarId)
-                .then(() => toast.success("Đã duyệt xác minh học giả."))
-                .catch((error) => toast.error(getErrorMessage(error)));
-            }}
-            onRejectScholar={(scholarId) => {
-              void rejectScholarMutation
-                .mutateAsync({ scholarId })
-                .then(() => toast.success("Đã từ chối xác minh học giả."))
-                .catch((error) => toast.error(getErrorMessage(error)));
-            }}
+            onAdvanceCycle={handleAdvanceCycle}
+            pinMutationPending={pinMutationPending}
+            onApprovePin={handleApprovePin}
+            onRejectPin={handleRejectPin}
+            onApproveScholar={handleApproveScholar}
+            onRejectScholar={handleRejectScholar}
           />
         )}
-      </motion.div>
+      </m.div>
     </AdminAccessGuard>
   );
 }

@@ -7,10 +7,10 @@ export const siteConfig = {
   locale: "vi",
   url: env.siteUrl,
   brand: {
-    primary: "#014D2D",
-    primaryHover: "#0A5C36",
-    background: "#FAF9F6",
-    accent: "#D97706",
+    primary: "hsl(var(--primary))",
+    primaryHover: "hsl(var(--primary-hover))",
+    background: "hsl(var(--background))",
+    accent: "hsl(var(--accent))",
   },
   contact: {
     email: env.contactEmail,

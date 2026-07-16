@@ -55,7 +55,6 @@ export function listEvents(params?: EventListParams) {
   return apiRequest<PageResult<EventResponse>>({
     url: `/api/v1/events?${buildQuery(params)}`,
     method: "GET",
-    headers: authHeaders(),
   });
 }
 
@@ -63,7 +62,6 @@ export function getEvent(eventId: string) {
   return apiRequest<EventResponse>({
     url: `/api/v1/events/${eventId}`,
     method: "GET",
-    headers: authHeaders(),
   });
 }
 

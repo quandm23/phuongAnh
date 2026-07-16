@@ -1,5 +1,10 @@
-import { AdminRoutePage } from "@/features/admin/components/AdminRoutePage";
+import type { Metadata } from "next";
+import { LazyAdminRoutePage } from "@/features/admin/components/LazyAdminRoutePage";
+
+export const metadata: Metadata = {
+  title: "Xác minh",
+};
 
 export default function AdminVerificationPage() {
-  return <AdminRoutePage tab="verification" />;
+  return <LazyAdminRoutePage tab="verification" />;
 }

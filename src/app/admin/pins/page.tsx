@@ -1,5 +1,10 @@
-import { AdminRoutePage } from "@/features/admin/components/AdminRoutePage";
+import type { Metadata } from "next";
+import { LazyAdminRoutePage } from "@/features/admin/components/LazyAdminRoutePage";
+
+export const metadata: Metadata = {
+  title: "Kiểm duyệt ghim",
+};
 
 export default function AdminPinsPage() {
-  return <AdminRoutePage tab="pins" />;
+  return <LazyAdminRoutePage tab="pins" />;
 }

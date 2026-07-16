@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useMemo, useState } from "react";
 import {
@@ -13,6 +13,23 @@ import {
   SlidersHorizontal,
   Sparkles,
 } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
+import {
+  AdminDetailField,
+  AdminSoftBadge,
+  AdminStatCard,
+  AdminStatGrid,
+  AdminStatusBadge,
+} from "@/features/admin/components/AdminDesignSystem";
+import {
+  AdminTableEmpty,
+  AdminTableFilter,
+  AdminTableHeader,
+  AdminTableList,
+  AdminTableRow,
+  AdminTableToolbar,
+} from "@/shared/components/AdminTableSystem";
 import type { MapCycle } from "@/types/app";
 
 type CycleLifecycleStatus = "DRAFT" | "ACTIVE" | "CLOSED" | "ARCHIVED";
@@ -75,13 +92,13 @@ function buildManagedCycles(cycles?: MapCycle[]) {
 function getStatusTone(status: string) {
   switch (normalizeStatus(status)) {
     case "ACTIVE":
-      return "border-emerald-200 bg-emerald-50 text-emerald-800";
+      return "border-border bg-primary-soft text-primary";
     case "CLOSED":
-      return "border-amber-200 bg-amber-50 text-amber-800";
+      return "border-warning/25 bg-warning/10 text-warning";
     case "ARCHIVED":
-      return "border-slate-200 bg-slate-100 text-slate-700";
+      return "border-border bg-muted text-muted-foreground";
     default:
-      return "border-violet-200 bg-violet-50 text-violet-800";
+      return "border-primary/20 bg-info-soft text-primary";
   }
 }
 
@@ -207,212 +224,165 @@ export function CycleManagementPanel({ cycles, onAdvanceCycle, actionPending }: 
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-[0.24em] text-gray-400">
-            Quản lý khóa
-          </p>
-          <h3 className="mt-2 text-2xl font-bold tracking-tight text-gray-900">
-            Quản lý các khóa hành trình học giả
-          </h3>
-          <p className="mt-2 max-w-3xl text-sm leading-relaxed text-gray-500">
-            Điều phối khóa đang hoạt động, khóa đang chuẩn bị và mức sẵn sàng của từng khóa trên bản đồ.
-          </p>
-        </div>
-        <div className="rounded-full border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-600">
-          {filteredCycles.length} / {managedCycles.length} đang hiển thị
-        </div>
-      </div>
+      <AdminTableHeader
+        eyebrow="Quản lý khóa"
+        title="Quản lý các khóa hành trình học giả"
+        description="Điều phối khóa đang hoạt động, khóa đang chuẩn bị và mức sẵn sàng của từng khóa trên bản đồ."
+        meta={`${filteredCycles.length} / ${managedCycles.length} đang hiển thị`}
+      />
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-[24px] border border-gray-100 bg-[#FAF9F6] p-4">
-          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">Tổng khóa</p>
-          <p className="mt-3 text-3xl font-extrabold tracking-tight text-gray-900">{managedCycles.length}</p>
-        </div>
-        <div className="rounded-[24px] border border-gray-100 bg-[#FAF9F6] p-4">
-          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">Đang hoạt động</p>
-          <p className="mt-3 text-3xl font-extrabold tracking-tight text-gray-900">{activeCycleCount}</p>
-        </div>
-        <div className="rounded-[24px] border border-gray-100 bg-[#FAF9F6] p-4">
-          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">Bản nháp</p>
-          <p className="mt-3 text-3xl font-extrabold tracking-tight text-gray-900">{upcomingCycleCount}</p>
-        </div>
-        <div className="rounded-[24px] border border-gray-100 bg-[#FAF9F6] p-4">
-          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">Hiển thị công khai</p>
-          <p className="mt-3 text-3xl font-extrabold tracking-tight text-gray-900">{publicCycleCount}</p>
-        </div>
-      </div>
+      <AdminStatGrid>
+        <AdminStatCard label="Tổng khóa" value={managedCycles.length} />
+        <AdminStatCard label="Đang hoạt động" value={activeCycleCount} tone="primary" />
+        <AdminStatCard label="Bản nháp" value={upcomingCycleCount} />
+        <AdminStatCard label="Hiển thị công khai" value={publicCycleCount} />
+      </AdminStatGrid>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
         <div className="space-y-6 xl:col-span-7">
-          <div className="rounded-[28px] border border-gray-100 bg-[#FAF9F6] p-5">
-            <div className="flex items-start gap-3">
-              <SlidersHorizontal className="mt-0.5 h-5 w-5 text-emerald-700" />
-              <div>
-                <p className="text-xs font-bold uppercase tracking-[0.24em] text-gray-400">Bộ lọc khóa</p>
-                <h4 className="mt-2 text-lg font-bold tracking-tight text-gray-900">Tinh chỉnh hàng đợi quản lý</h4>
-              </div>
-            </div>
-
-            <div className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-3">
-              <div className="space-y-1.5 lg:col-span-2">
-                <label className="text-xs font-semibold uppercase tracking-wider text-gray-500">Tìm khóa</label>
+          <AdminTableToolbar
+            icon={<SlidersHorizontal className="h-5 w-5" aria-hidden="true" />}
+            title="Tinh chỉnh hàng đợi quản lý"
+          >
+              <AdminTableFilter label="Tìm khóa" className="lg:col-span-2">
                 <div className="relative">
-                  <Search className="absolute left-3.5 top-3.5 h-4 w-4 text-gray-400" />
-                  <input
+                  <Search className="absolute left-3.5 top-3.5 h-4 w-4 text-muted-foreground" />
+                  <Input
                     type="text"
                     value={searchQuery}
                     onChange={(event) => setSearchQuery(event.target.value)}
                     placeholder="Mã, tên, slug hoặc tóm tắt vận hành"
-                    className="w-full rounded-2xl border border-gray-200 bg-white py-3 pl-10 pr-4 text-sm focus:border-[#014D2D] focus:outline-none"
+                    className="h-12 rounded-2xl border-border bg-primary-soft/35 pl-10 focus-visible:bg-card"
                   />
                 </div>
-              </div>
+              </AdminTableFilter>
 
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold uppercase tracking-wider text-gray-500">Vòng đời</label>
-                <select
+              <AdminTableFilter label="Vòng đời">
+                <NativeSelect
                   value={statusFilter}
                   onChange={(event) => setStatusFilter(event.target.value as CycleFilterStatus)}
-                  className="w-full rounded-2xl border border-gray-200 bg-white px-4 py-3 text-sm focus:border-[#014D2D] focus:outline-none"
+                  className="h-12 rounded-2xl border-border bg-primary-soft/35 focus-visible:bg-card"
                 >
                   <option value="ALL">Tất cả trạng thái</option>
                   {lifecycleSteps.map((status) => (
                     <option key={status} value={status}>{getCycleStatusLabel(status)}</option>
                   ))}
-                </select>
-              </div>
-            </div>
-          </div>
+                </NativeSelect>
+              </AdminTableFilter>
+          </AdminTableToolbar>
 
-          <div className="space-y-4">
+          <AdminTableList>
             {filteredCycles.map((cycle) => {
               const lifecycleStatus = normalizeStatus(cycle.status);
               const isSelected = selectedCycle?.id === cycle.id;
               return (
-                <button
+                <AdminTableRow
                   key={cycle.id}
-                  type="button"
                   onClick={() => setSelectedCycleId(cycle.id)}
-                  className={`w-full rounded-[28px] border p-5 text-left transition-all ${
-                    isSelected
-                      ? "border-emerald-200 bg-emerald-50/60 shadow-sm"
-                      : "border-gray-100 bg-white hover:border-gray-200 hover:bg-slate-50/70"
-                  }`}
+                  selected={isSelected}
+                  ariaLabel={`Chọn khóa ${cycle.name}`}
                 >
                   <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.2em] text-slate-700">
+                        <AdminSoftBadge>
                           <Sparkles className="h-3.5 w-3.5" />
                           {cycle.code}
-                        </span>
-                        <span className={`inline-flex rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.18em] ${getStatusTone(cycle.status)}`}>
+                        </AdminSoftBadge>
+                        <AdminStatusBadge className={getStatusTone(cycle.status)}>
                           {getCycleStatusLabel(lifecycleStatus)}
-                        </span>
+                        </AdminStatusBadge>
                       </div>
-                      <h4 className="mt-3 text-lg font-bold tracking-tight text-gray-900">{cycle.name}</h4>
-                      <p className="mt-2 text-sm leading-relaxed text-gray-600">{cycle.summary}</p>
+                      <h4 className="mt-3 text-body-lg font-bold tracking-title text-foreground">{cycle.name}</h4>
+                      <p className="mt-2 text-body-sm leading-relaxed text-muted-foreground">{cycle.summary}</p>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2 lg:justify-end">
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700">
+                      <AdminSoftBadge>
                         <CalendarRange className="h-3.5 w-3.5" />
                         {cycle.startYear} - {cycle.endYear}
-                      </span>
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700">
+                      </AdminSoftBadge>
+                      <AdminSoftBadge>
                         <Layers3 className="h-3.5 w-3.5" />
                         Thứ tự {cycle.displayOrder}
-                      </span>
+                      </AdminSoftBadge>
                     </div>
                   </div>
-                </button>
+                </AdminTableRow>
               );
             })}
 
             {filteredCycles.length === 0 && (
-              <div className="rounded-[28px] border border-dashed border-gray-200 bg-white p-12 text-center">
-                <Flag className="mx-auto h-12 w-12 text-gray-300" />
-                <h4 className="mt-4 text-xl font-bold text-gray-900">Không có khóa phù hợp</h4>
-                <p className="mt-2 text-sm text-gray-500">Điều chỉnh tìm kiếm hoặc bộ lọc vòng đời để mở rộng phạm vi quản lý.</p>
-              </div>
+              <AdminTableEmpty
+                icon={<Flag className="h-6 w-6" aria-hidden="true" />}
+                title="Không có khóa phù hợp"
+                description="Điều chỉnh tìm kiếm hoặc bộ lọc vòng đời để mở rộng phạm vi quản lý."
+              />
             )}
-          </div>
+          </AdminTableList>
         </div>
 
         <div className="space-y-6 xl:col-span-5">
           {selectedCycle ? (
-            <div className="rounded-[28px] border border-gray-100 bg-white p-5 shadow-sm xl:sticky xl:top-24">
+            <div className="rounded-3xl border border-border bg-card p-5 shadow-sm xl:sticky xl:top-24">
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-[0.24em] text-gray-400">Không gian khóa</p>
-                  <h4 className="mt-2 text-lg font-bold tracking-tight text-gray-900">{selectedCycle.name}</h4>
-                  <p className="mt-1 text-sm text-gray-500">{selectedCycle.slug}</p>
+                  <p className="text-caption font-bold tracking-eyebrow text-muted-foreground">Không gian khóa</p>
+                  <h4 className="mt-2 text-body-lg font-bold tracking-title text-foreground">{selectedCycle.name}</h4>
+                  <p className="mt-1 text-body-sm text-muted-foreground">{selectedCycle.slug}</p>
                 </div>
-                <span className={`inline-flex rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.18em] ${getStatusTone(selectedCycle.status)}`}>
+                <AdminStatusBadge className={getStatusTone(selectedCycle.status)}>
                   {getCycleStatusLabel(normalizeStatus(selectedCycle.status))}
-                </span>
+                </AdminStatusBadge>
               </div>
 
               <div className="mt-6 grid grid-cols-2 gap-3">
-                <div className="rounded-2xl border border-gray-100 bg-[#FAF9F6] p-4">
-                  <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">Thời gian</p>
-                  <p className="mt-2 text-sm font-semibold text-gray-900">{selectedCycle.startYear} - {selectedCycle.endYear}</p>
-                </div>
-                <div className="rounded-2xl border border-gray-100 bg-[#FAF9F6] p-4">
-                  <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">Thứ tự hiển thị</p>
-                  <p className="mt-2 text-sm font-semibold text-gray-900">{selectedCycle.displayOrder}</p>
-                </div>
-                <div className="rounded-2xl border border-gray-100 bg-[#FAF9F6] p-4">
-                  <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">Hiển thị</p>
-                  <p className="mt-2 text-sm font-semibold text-gray-900">{getVisibilityLabel(selectedCycle.visibility)}</p>
-                </div>
-                <div className="rounded-2xl border border-gray-100 bg-[#FAF9F6] p-4">
-                  <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">Đăng ký</p>
-                  <p className="mt-2 text-sm font-semibold text-gray-900">{selectedCycle.registrationOpen ? "Đang mở" : "Đã đóng"}</p>
-                </div>
+                <AdminDetailField label="Thời gian" value={`${selectedCycle.startYear} - ${selectedCycle.endYear}`} />
+                <AdminDetailField label="Thứ tự hiển thị" value={selectedCycle.displayOrder} />
+                <AdminDetailField label="Hiển thị" value={getVisibilityLabel(selectedCycle.visibility)} />
+                <AdminDetailField label="Đăng ký" value={selectedCycle.registrationOpen ? "Đang mở" : "Đã đóng"} />
               </div>
 
-              <div className="mt-6 rounded-[24px] border border-gray-100 bg-[#FAF9F6] p-4">
-                <p className="text-xs font-bold uppercase tracking-[0.24em] text-gray-400">Tóm tắt vận hành</p>
-                <p className="mt-3 text-sm leading-relaxed text-gray-600">{selectedCycle.summary}</p>
+              <div className="mt-6 rounded-2xl border border-border bg-muted p-4">
+                <p className="text-caption font-bold tracking-eyebrow text-muted-foreground">Tóm tắt vận hành</p>
+                <p className="mt-3 text-body-sm leading-relaxed text-muted-foreground">{selectedCycle.summary}</p>
               </div>
 
               <div className="mt-6 space-y-3">
-                <div className="flex items-center justify-between rounded-2xl border border-gray-100 px-4 py-3">
+                <div className="flex items-center justify-between rounded-2xl border border-border px-4 py-3">
                   <div>
-                    <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">Mức sẵn sàng bản đồ</p>
-                    <p className="mt-1 text-sm text-gray-600">Xác định khóa này đã đủ điều kiện xuất hiện trong luồng bản đồ hay chưa.</p>
+                    <p className="text-caption font-bold tracking-eyebrow text-muted-foreground">Mức sẵn sàng bản đồ</p>
+                    <p className="mt-1 text-body-sm text-muted-foreground">Xác định khóa này đã đủ điều kiện xuất hiện trong luồng bản đồ hay chưa.</p>
                   </div>
-                  <span className={`rounded-full px-3 py-1.5 text-xs font-bold ${selectedCycle.mapReady ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>
+                  <span className={`rounded-full px-3 py-1.5 text-caption font-bold ${selectedCycle.mapReady ? "bg-primary-soft text-primary" : "bg-muted text-muted-foreground"}`}>
                     {selectedCycle.mapReady ? "Sẵn sàng" : "Cần thiết lập"}
                   </span>
                 </div>
 
-                <div className="flex items-center justify-between rounded-2xl border border-gray-100 px-4 py-3">
+                <div className="flex items-center justify-between rounded-2xl border border-border px-4 py-3">
                   <div>
-                    <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">Hiển thị khóa</p>
-                    <p className="mt-1 text-sm text-gray-600">Khóa công khai có thể xuất hiện nhất quán trong các trải nghiệm cộng đồng.</p>
+                    <p className="text-caption font-bold tracking-eyebrow text-muted-foreground">Hiển thị khóa</p>
+                    <p className="mt-1 text-body-sm text-muted-foreground">Khóa công khai có thể xuất hiện nhất quán trong các trải nghiệm cộng đồng.</p>
                   </div>
-                  <span className={`rounded-full px-3 py-1.5 text-xs font-bold ${selectedCycle.visibility === "PUBLIC" ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>
+                  <span className={`rounded-full px-3 py-1.5 text-caption font-bold ${selectedCycle.visibility === "PUBLIC" ? "bg-primary-soft text-primary" : "bg-muted text-muted-foreground"}`}>
                     {getVisibilityLabel(selectedCycle.visibility)}
                   </span>
                 </div>
               </div>
 
-              <div className="mt-6 rounded-[24px] border border-gray-100 bg-white p-4">
-                <p className="text-xs font-bold uppercase tracking-[0.24em] text-gray-400">Tiến trình vòng đời</p>
+              <div className="mt-6 rounded-2xl border border-border bg-card p-4">
+                <p className="text-caption font-bold tracking-eyebrow text-muted-foreground">Tiến trình vòng đời</p>
                 <div className="mt-4 space-y-3">
                   {lifecycleSteps.map((step, index) => {
                     const stepReached = getStageIndex(normalizeStatus(selectedCycle.status)) >= index;
                     return (
                       <div key={step} className="flex items-start gap-3">
-                        <div className={`mt-0.5 rounded-2xl p-2 ${stepReached ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>
+                        <div className={`mt-0.5 rounded-2xl p-2 ${stepReached ? "bg-primary-soft text-primary" : "bg-muted text-muted-foreground"}`}>
                           {stepReached ? <CheckCircle2 className="h-4 w-4" /> : <Circle className="h-4 w-4" />}
                         </div>
                         <div>
-                          <p className="text-sm font-semibold text-gray-900">{getCycleStatusLabel(step)}</p>
-                          <p className="mt-1 text-sm text-gray-500">
+                          <p className="text-body-sm font-semibold text-foreground">{getCycleStatusLabel(step)}</p>
+                          <p className="mt-1 text-body-sm text-muted-foreground">
                             {getLifecycleDescription(step)}
                           </p>
                         </div>
@@ -427,29 +397,29 @@ export function CycleManagementPanel({ cycles, onAdvanceCycle, actionPending }: 
                   type="button"
                   disabled={actionPending}
                   onClick={handleAdvanceCycle}
-                  className="sm:col-span-2 inline-flex items-center justify-center gap-1.5 rounded-2xl bg-[#014D2D] px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-[#0A5C36] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="sm:col-span-2 inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary px-6 py-3 text-body-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover active:bg-primary-active focus-visible:ring-primary/35 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {getActionLabel(normalizeStatus(selectedCycle.status))}
                   <ArrowRight className="h-4 w-4" />
                 </button>
-                <div className="rounded-2xl border border-gray-100 bg-[#FAF9F6] px-4 py-3 text-sm text-gray-600">
-                  <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">Mã hiện tại</p>
-                  <p className="mt-1 font-semibold text-gray-900">{selectedCycle.code}</p>
+                <div className="rounded-2xl border border-border bg-muted px-4 py-3 text-body-sm text-muted-foreground">
+                  <p className="text-caption font-bold tracking-eyebrow text-muted-foreground">Mã hiện tại</p>
+                  <p className="mt-1 font-semibold text-foreground">{selectedCycle.code}</p>
                 </div>
-                <div className="rounded-2xl border border-gray-100 bg-[#FAF9F6] px-4 py-3 text-sm text-gray-600">
-                  <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">Mốc vận hành</p>
-                  <p className="mt-1 inline-flex items-center gap-1.5 font-semibold text-gray-900">
-                    <Clock3 className="h-3.5 w-3.5 text-gray-400" />
+                <div className="rounded-2xl border border-border bg-muted px-4 py-3 text-body-sm text-muted-foreground">
+                  <p className="text-caption font-bold tracking-eyebrow text-muted-foreground">Mốc vận hành</p>
+                  <p className="mt-1 inline-flex items-center gap-1.5 font-semibold text-foreground">
+                    <Clock3 className="h-3.5 w-3.5 text-muted-foreground" />
                     {selectedCycle.startYear <= new Date().getFullYear() && selectedCycle.endYear >= new Date().getFullYear() ? "Trong khoảng" : "Ngoài năm hiện tại"}
                   </p>
                 </div>
               </div>
             </div>
           ) : (
-            <div className="rounded-[28px] border border-dashed border-gray-200 bg-white p-12 text-center xl:sticky xl:top-24">
-              <Flag className="mx-auto h-12 w-12 text-gray-300" />
-              <h4 className="mt-4 text-xl font-bold text-gray-900">Chọn một khóa</h4>
-              <p className="mt-2 text-sm text-gray-500">Chọn khóa trong hàng đợi quản lý để xem vòng đời và mức sẵn sàng vận hành.</p>
+            <div className="rounded-3xl border border-dashed border-border bg-card p-12 text-center xl:sticky xl:top-24">
+              <Flag className="mx-auto h-12 w-12 text-border" />
+              <h4 className="mt-4 text-h4 font-bold text-foreground">Chọn một khóa</h4>
+              <p className="mt-2 text-body-sm text-muted-foreground">Chọn khóa trong hàng đợi quản lý để xem vòng đời và mức sẵn sàng vận hành.</p>
             </div>
           )}
         </div>

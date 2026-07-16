@@ -1,17 +1,21 @@
 "use client";
 
-import { useState } from "react";
-import { motion } from "motion/react";
+import { m, useReducedMotion } from "motion/react";
 import {
   ArrowRight,
-  CheckCircle,
   KeyRound,
   LoaderCircle,
   Lock,
   Mail,
+  MapPin,
+  Radio,
+  ShieldCheck,
+  Sparkles,
   Star,
   User,
 } from "lucide-react";
+import type { FormEvent, ReactNode } from "react";
+import { useState } from "react";
 import type { Scholar } from "@/types/app";
 import {
   ApiClientError,
@@ -20,13 +24,32 @@ import {
   registerWithPassword,
   requestPasswordReset,
 } from "@/services/auth/authService";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
+import {
+  AuthContinueButton,
+  AuthFormPanel,
+  AuthIntroPanel,
+  AuthMobileHeader,
+  AuthMobileStepper,
+} from "@/features/auth/components/AuthMobileFlow";
+import { cn } from "@/lib/utils";
+import { slidePreset, withMotionDelay } from "@/lib/motion";
 
 interface AuthPageProps {
   onLogin: (user: Scholar) => void;
   scholars: Scholar[];
 }
 
+const PROVINCES = ["Hà Nội", "TP. Hồ Chí Minh", "Đà Nẵng", "Cần Thơ", "Bình Dương"];
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+type MobileStep = "intro" | "form";
+
 export function AuthPage({ onLogin, scholars }: AuthPageProps) {
+  const shouldReduceMotion = useReducedMotion();
+  const [mobileStep, setMobileStep] = useState<MobileStep>("intro");
   const [isLogin, setIsLogin] = useState(true);
   const [isForgotPassword, setIsForgotPassword] = useState(false);
   const [email, setEmail] = useState("");
@@ -37,10 +60,29 @@ export function AuthPage({ onLogin, scholars }: AuthPageProps) {
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleAuthSubmit = async (event: React.FormEvent) => {
+  const normalizedEmail = email.trim();
+  const isEmailValid = EMAIL_PATTERN.test(normalizedEmail);
+  const isNameValid = name.trim().length >= 2;
+  const hasPassword = password.length > 0;
+  const isRegisterPasswordValid = password.length >= 8;
+  const canSubmit =
+    !isSubmitting &&
+    (isForgotPassword
+      ? isEmailValid
+      : isLogin
+        ? isEmailValid && hasPassword
+        : isNameValid && isEmailValid && isRegisterPasswordValid);
+
+  const handleAuthSubmit = async (event: FormEvent) => {
     event.preventDefault();
     setErrorMessage(null);
     setSuccessMessage(null);
+
+    if (!canSubmit) {
+      setErrorMessage("Vui lòng kiểm tra lại các thông tin được đánh dấu trước khi tiếp tục.");
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
@@ -65,6 +107,7 @@ export function AuthPage({ onLogin, scholars }: AuthPageProps) {
             : "Tài khoản đã được tạo, nhưng email xác minh chưa thể gửi tự động lúc này.",
         );
         setIsLogin(true);
+        setMobileStep("intro");
         setPassword("");
       }
     } catch (error) {
@@ -88,314 +131,432 @@ export function AuthPage({ onLogin, scholars }: AuthPageProps) {
     resetMode();
     setIsForgotPassword(false);
     setIsLogin(nextIsLogin);
+    setMobileStep("intro");
+  };
+
+  const handleForgotPassword = () => {
+    resetMode();
+    setIsForgotPassword(true);
+    setMobileStep("form");
+  };
+
+  const handleBackToLogin = () => {
+    resetMode();
+    setIsForgotPassword(false);
+    setIsLogin(true);
+    setMobileStep("form");
   };
 
   const title = isForgotPassword
-    ? "Đặt lại mật khẩu"
+    ? "Khôi phục mật khẩu"
     : isLogin
-      ? "Đăng nhập thành viên"
-      : "Tạo tài khoản";
+      ? "Chào mừng bạn quay lại"
+      : "Tạo tài khoản học giả";
 
   const description = isForgotPassword
-    ? "Nhập email của bạn để nhận liên kết khôi phục mật khẩu bảo mật."
+    ? "Nhập email để nhận liên kết đặt lại mật khẩu an toàn."
     : isLogin
-      ? "Chào mừng bạn quay lại. Đăng nhập để kết nối và cập nhật thông tin học giả."
-      : "Đăng ký tài khoản thành viên để bắt đầu hành trình cùng cộng đồng học giả.";
+      ? "Đăng nhập để tiếp tục xây dựng hồ sơ, đặt dấu ấn và kết nối cùng cộng đồng."
+      : "Bắt đầu hành trình YOU BELONG bằng tài khoản thành viên chính thức.";
 
   const submitLabel = isForgotPassword
     ? "Gửi liên kết đặt lại"
     : isLogin
-      ? "Đăng nhập ngay"
+      ? "Đăng nhập"
       : "Tạo tài khoản";
 
-  return (
-    <div className="mx-auto grid max-w-7xl grid-cols-1 gap-12 px-4 py-8 lg:grid-cols-12" id="auth_view_section">
-      <div className="space-y-8 lg:col-span-7">
-        <div className="space-y-4">
-          <span className="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-bold uppercase tracking-[0.2em] text-amber-700">
-            <Star className="h-4 w-4 fill-amber-500 text-amber-500" />
-            {isForgotPassword ? "Khôi phục tài khoản" : "Mạng lưới học giả"}
+  const heroSteps = isLogin
+    ? ["Đăng nhập tài khoản", "Hoàn thiện hồ sơ", "Kết nối cộng đồng"]
+    : ["Tạo tài khoản", "Xác minh email", "Hoàn thiện hồ sơ"];
+
+  const renderIntroContent = () => (
+    <div className="flex h-full flex-col justify-between gap-6">
+      <div className="space-y-5">
+        <div className="flex items-center gap-3">
+          <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-primary-soft text-primary">
+            <Star className="h-5 w-5 fill-primary" aria-hidden="true" />
           </span>
-          <h2 className="text-3xl font-extrabold tracking-tight text-gray-900 md:text-4xl">
-            {isForgotPassword
-              ? "Khôi phục quyền truy cập tài khoản an toàn"
-              : "Tham gia mạng lưới kết nối học giả danh giá YOU BELONG"}
-          </h2>
-          <p className="max-w-3xl text-sm leading-relaxed text-gray-600 md:text-base">
-            {isForgotPassword
-              ? "Quy trình xác minh và khôi phục được bảo mật tối đa, giúp bảo vệ dữ liệu cá nhân của bạn."
-              : "Đăng ký tài khoản để tạo lập hồ sơ học giả cá nhân, định vị bản thân trên bản đồ tri thức và nhận các đặc quyền từ Ban tổ chức."}
+          <div>
+            <p className="text-sm font-semibold text-foreground">YOU BELONG</p>
+            <p className="text-xs font-semibold text-primary">Tinh Hoa Map</p>
+          </div>
+        </div>
+
+        <span className="inline-flex items-center gap-2 rounded-full border border-border bg-primary-soft px-3 py-1.5 text-xs font-semibold text-primary">
+          <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+          {isLogin ? "Cộng đồng học giả" : "Bắt đầu hành trình"}
+        </span>
+
+        <div className="space-y-3">
+          <h1 className="max-w-2xl text-3xl font-semibold leading-tight tracking-tight text-foreground md:text-h1">
+            Một nơi sáng để bạn thuộc về.
+          </h1>
+          <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground md:text-body">
+            Tạo hồ sơ, xuất hiện trên Tinh Hoa Map, tham gia sự kiện và lắng nghe YOU RADIO cùng những người bạn chung khát vọng.
           </p>
         </div>
 
-        <div className="rounded-[30px] border border-emerald-100 bg-[linear-gradient(135deg,#fbf8ef_0%,#f5fbf7_55%,#ffffff_100%)] p-6 shadow-sm">
-          <h3 className="text-sm font-bold uppercase tracking-[0.2em] text-gray-500">
-            {isForgotPassword ? "Quy trình khôi phục mật khẩu" : "Các bước gia nhập cộng đồng"}
-          </h3>
-          <div className={`mt-6 grid gap-4 ${isForgotPassword ? "md:grid-cols-4" : "md:grid-cols-5"}`}>
-            {(isForgotPassword
-              ? [
-                  ["Bước 1", "Nhập email"],
-                  ["Bước 2", "Mở liên kết"],
-                  ["Bước 3", "Tạo mật khẩu mới"],
-                  ["Bước 4", "Đăng nhập lại"],
-                ]
-              : [
-                  ["Bước 1", "Tạo tài khoản"],
-                  ["Bước 2", "Khởi tạo hồ sơ"],
-                  ["Bước 3", "Xác minh email"],
-                  ["Bước 4", "Đăng nhập"],
-                  ["Bước 5", "Hoàn thiện hồ sơ"],
-                ]).map(([step, label], index) => (
-              <div
-                key={step}
-                className={`rounded-2xl border p-4 text-center shadow-sm ${
-                  index === (isForgotPassword ? 3 : 4)
-                    ? "border-amber-200 bg-amber-50"
-                    : "border-gray-100 bg-white"
-                }`}
-              >
-                <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">{step}</p>
-                <p className="mt-2 text-sm font-semibold text-gray-900">{label}</p>
+        <div className="relative min-h-[200px] overflow-hidden rounded-3xl border border-border bg-background p-4 shadow-xs">
+          <div className="absolute right-6 top-6 h-24 w-24 rounded-full bg-secondary-soft blur-2xl" aria-hidden="true" />
+          <div className="absolute bottom-4 left-8 h-20 w-20 rounded-full bg-primary-soft blur-2xl" aria-hidden="true" />
+          <div className="relative grid gap-4 sm:grid-cols-[0.9fr_1.1fr] sm:items-center">
+            <div className="mx-auto flex h-40 w-40 items-center justify-center rounded-3xl border border-border bg-card shadow-card">
+              <div className="relative h-24 w-24 rounded-full border border-border bg-card shadow-card">
+                <span className="absolute left-1/2 top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary shadow-card" />
+                <span className="absolute left-5 top-7 h-3 w-3 rounded-full bg-secondary" />
+                <span className="absolute bottom-7 right-5 h-3 w-3 rounded-full bg-primary/20" />
+                <span className="absolute right-8 top-4 h-2.5 w-2.5 rounded-full bg-success/20" />
+                <Radio className="absolute bottom-4 left-1/2 h-7 w-7 -translate-x-1/2 text-primary" aria-hidden="true" />
               </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          {(isForgotPassword
-            ? [
-                "Bảo mật tối đa thông tin đăng nhập cá nhân.",
-                "Gửi liên kết khôi phục qua email đăng ký chính thức.",
-                "Liên kết đặt lại mật khẩu giới hạn thời gian sử dụng.",
-                "Mật khẩu mới yêu cầu đáp ứng chuẩn bảo mật cao.",
-              ]
-            : [
-                "Tài khoản học viên được bảo mật và định danh chính xác.",
-                "Hồ sơ cá nhân được khởi tạo ngay sau khi đăng ký.",
-                "Xác thực email tự động giúp kích hoạt tài khoản an toàn.",
-                "Hệ thống hỗ trợ cập nhật thông tin học thuật linh hoạt.",
-              ]).map((item) => (
-            <div key={item} className="flex gap-3 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
-              <CheckCircle className="mt-0.5 h-5 w-5 flex-shrink-0 text-emerald-600" />
-              <p className="text-sm text-gray-600">{item}</p>
             </div>
-          ))}
+            <div className="space-y-2.5">
+              {heroSteps.map((step, index) => (
+                <div key={step} className="flex items-center gap-3 rounded-2xl border border-border bg-card px-3 py-2.5">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-primary-soft text-xs font-semibold text-primary">
+                    {index + 1}
+                  </span>
+                  <span className="text-sm font-semibold text-foreground">{step}</span>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       </div>
 
-      <div className="lg:col-span-5">
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="rounded-[32px] border border-gray-100 bg-white p-8 shadow-sm"
-        >
-          <div className="space-y-2 text-center">
-            <h3 className="text-2xl font-bold tracking-tight text-gray-900">{title}</h3>
-            <p className="text-sm leading-relaxed text-gray-500">{description}</p>
+      <div className="grid gap-2.5 sm:grid-cols-3">
+        {[
+          ["Bảo mật", "JWT + email"],
+          ["Cộng đồng", "Tinh Hoa Map"],
+          ["Kết nối", "Sự kiện + Radio"],
+        ].map(([label, value]) => (
+          <div key={label} className="group flex items-center justify-between gap-3 rounded-2xl border border-border bg-background p-3 shadow-xs">
+            <div className="flex min-w-0 items-start gap-2.5">
+              <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary shadow-[0_0_0_4px_hsl(var(--primary-soft))]" aria-hidden="true" />
+              <div className="min-w-0">
+                <p className="text-xs font-medium text-muted-foreground">{label}</p>
+                <p className="mt-1 text-sm font-semibold text-primary">{value}</p>
+              </div>
+            </div>
+            <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden="true" />
           </div>
-
-          <form onSubmit={handleAuthSubmit} className="mt-8 space-y-4">
-            {!isLogin && !isForgotPassword && (
-              <Field
-                icon={<User className="h-4 w-4" />}
-                label="Họ và tên"
-                placeholder="Nguyễn Văn A"
-                value={name}
-                onChange={setName}
-              />
-            )}
-
-            <Field
-              icon={<Mail className="h-4 w-4" />}
-              label="Email"
-              placeholder="hocgia@example.com"
-              type="email"
-              value={email}
-              onChange={setEmail}
-            />
-
-            {!isForgotPassword && (
-              <Field
-                icon={<Lock className="h-4 w-4" />}
-                label="Mật khẩu"
-                placeholder="••••••••"
-                type="password"
-                value={password}
-                onChange={setPassword}
-              />
-            )}
-
-            {!isLogin && !isForgotPassword && (
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold uppercase tracking-[0.18em] text-gray-500">
-                  Tỉnh/Thành phố
-                </label>
-                <select
-                  className="w-full rounded-2xl border border-gray-200 bg-white px-4 py-3 text-sm focus:border-[#014D2D] focus:outline-none"
-                  value={province}
-                  onChange={(event) => setProvince(event.target.value)}
-                >
-                  {["Hà Nội", "TP. Hồ Chí Minh", "Đà Nẵng", "Cần Thơ", "Bình Dương"].map((item) => (
-                    <option key={item} value={item}>
-                      {item}
-                    </option>
-                  ))}
-                </select>
-                <p className="text-[11px] text-gray-400">
-                  Tỉnh/Thành phố nơi bạn đang sinh sống hoặc học tập (có thể thay đổi sau).
-                </p>
-              </div>
-            )}
-
-            {isForgotPassword && (
-              <div className="flex gap-3 rounded-2xl border border-emerald-100 bg-emerald-50/80 px-4 py-3 text-sm text-emerald-800">
-                <KeyRound className="mt-0.5 h-4 w-4 flex-shrink-0" />
-                <p>
-                  Hệ thống sẽ gửi một email xác thực chứa liên kết an toàn để bạn thiết lập lại mật khẩu mới.
-                </p>
-              </div>
-            )}
-
-            {isLogin && !isForgotPassword && (
-              <div className="text-right">
-                <button
-                  type="button"
-                  onClick={() => {
-                    resetMode();
-                    setIsForgotPassword(true);
-                  }}
-                  className="text-xs font-semibold text-emerald-700 hover:underline"
-                >
-                  Quên mật khẩu?
-                </button>
-              </div>
-            )}
-
-            {errorMessage && (
-              <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
-                {errorMessage}
-              </div>
-            )}
-
-            {successMessage && (
-              <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
-                {successMessage}
-              </div>
-            )}
-
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-[#014D2D] px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-[#0A5C36] disabled:cursor-not-allowed disabled:opacity-70"
-            >
-              {isSubmitting ? (
-                <>
-                  <LoaderCircle className="h-4 w-4 animate-spin" />
-                  Đang xử lý...
-                </>
-              ) : (
-                <>
-                  {submitLabel}
-                  <ArrowRight className="h-4 w-4" />
-                </>
-              )}
-            </button>
-          </form>
-
-          {!isForgotPassword && (
-            <>
-              <div className="my-6 flex items-center gap-4">
-                <div className="h-px flex-1 bg-gray-100" />
-                <span className="text-xs font-bold uppercase tracking-[0.2em] text-gray-300">Hoặc</span>
-                <div className="h-px flex-1 bg-gray-100" />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <button
-                  type="button"
-                  onClick={() => {
-                    window.location.href = getGoogleLoginUrl();
-                  }}
-                  className="rounded-2xl border border-gray-200 px-4 py-3 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-50"
-                >
-                  Google
-                </button>
-                <button
-                  type="button"
-                  disabled
-                  className="cursor-not-allowed rounded-2xl border border-gray-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-gray-400"
-                >
-                  Facebook
-                </button>
-              </div>
-            </>
-          )}
-
-          <div className="mt-6 text-center text-sm">
-            {isForgotPassword ? (
-              <button
-                type="button"
-                onClick={() => {
-                  resetMode();
-                  setIsForgotPassword(false);
-                }}
-                className="font-semibold text-[#014D2D] hover:underline"
-              >
-                Quay lại đăng nhập
-              </button>
-            ) : (
-              <>
-                <span className="text-gray-500">
-                  {isLogin ? "Chưa có tài khoản?" : "Đã có tài khoản?"}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => handleSwitchMode(!isLogin)}
-                  className="ml-2 font-semibold text-[#014D2D] hover:underline"
-                >
-                  {isLogin ? "Đăng ký" : "Đăng nhập"}
-                </button>
-              </>
-            )}
-          </div>
-        </motion.div>
+        ))}
       </div>
     </div>
   );
+
+  const renderFormContent = (idPrefix: string) => (
+    <>
+      <div className="space-y-2 text-center">
+        <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-primary-soft text-primary">
+          {isForgotPassword ? <KeyRound className="h-6 w-6" aria-hidden="true" /> : <ShieldCheck className="h-6 w-6" aria-hidden="true" />}
+        </span>
+        <h2 id={`${idPrefix}-auth-title`} className="pt-2 text-xl font-semibold tracking-tight text-foreground">
+          {title}
+        </h2>
+        <p className="text-sm leading-relaxed text-muted-foreground">{description}</p>
+      </div>
+
+      <form onSubmit={handleAuthSubmit} className="mt-6 space-y-4" noValidate>
+        {!isLogin && !isForgotPassword && (
+          <AuthField
+            id={`${idPrefix}-auth-name`}
+            icon={<User className="h-4 w-4" />}
+            label="Họ và tên"
+            placeholder="Nguyễn Văn A"
+            value={name}
+            onChange={setName}
+            autoComplete="name"
+            ariaInvalid={name.length > 0 && !isNameValid}
+            helperText={
+              name.length > 0
+                ? isNameValid
+                  ? "Tên hiển thị đã sẵn sàng."
+                  : "Vui lòng nhập ít nhất 2 ký tự."
+                : "Tên này sẽ xuất hiện trong hồ sơ cộng đồng."
+            }
+            helperTone={name.length > 0 && !isNameValid ? "text-destructive" : "text-muted-foreground"}
+          />
+        )}
+
+        <AuthField
+          id={`${idPrefix}-auth-email`}
+          icon={<Mail className="h-4 w-4" />}
+          label="Email"
+          placeholder="hocgia@example.com"
+          type="email"
+          value={email}
+          onChange={setEmail}
+          autoComplete="email"
+          ariaInvalid={email.length > 0 && !isEmailValid}
+          helperText={
+            email.length > 0
+              ? isEmailValid
+                ? "Email hợp lệ."
+                : "Email chưa đúng định dạng."
+              : "Dùng email bạn muốn nhận xác minh và thông báo."
+          }
+          helperTone={
+            email.length > 0 && !isEmailValid
+              ? "text-destructive"
+              : email.length > 0
+                ? "text-success"
+                : "text-muted-foreground"
+          }
+        />
+
+        {!isForgotPassword && (
+          <AuthField
+            id={`${idPrefix}-auth-password`}
+            icon={<Lock className="h-4 w-4" />}
+            label="Mật khẩu"
+            placeholder="Nhập mật khẩu"
+            type="password"
+            value={password}
+            onChange={setPassword}
+            autoComplete={isLogin ? "current-password" : "new-password"}
+            ariaInvalid={!isLogin && password.length > 0 && !isRegisterPasswordValid}
+            helperText={
+              isLogin
+                ? "Nhập mật khẩu tài khoản YOU BELONG."
+                : password.length > 0
+                  ? isRegisterPasswordValid
+                    ? "Mật khẩu đạt độ dài tối thiểu."
+                    : "Mật khẩu cần tối thiểu 8 ký tự."
+                  : "Tối thiểu 8 ký tự để bảo vệ tài khoản."
+            }
+            helperTone={
+              !isLogin && password.length > 0 && !isRegisterPasswordValid
+                ? "text-destructive"
+                : !isLogin && isRegisterPasswordValid
+                  ? "text-success"
+                  : "text-muted-foreground"
+            }
+          />
+        )}
+
+        {!isLogin && !isForgotPassword && (
+          <div className="space-y-2">
+            <label htmlFor={`${idPrefix}-auth-province`} className="text-sm font-medium text-foreground">
+              Tỉnh/Thành phố
+            </label>
+            <div className="relative">
+              <MapPin className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-primary" aria-hidden="true" />
+              <NativeSelect
+                id={`${idPrefix}-auth-province`}
+                className="border-border bg-card pl-10 font-medium"
+                value={province}
+                onChange={(event) => setProvince(event.target.value)}
+              >
+                {PROVINCES.map((item) => (
+                  <option key={item} value={item}>
+                    {item}
+                  </option>
+                ))}
+              </NativeSelect>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Bạn có thể cập nhật lại thông tin này trong hồ sơ cá nhân.
+            </p>
+          </div>
+        )}
+
+        {isForgotPassword && (
+          <div className="flex gap-3 rounded-2xl border border-border bg-primary-soft px-4 py-3 text-sm text-primary">
+            <KeyRound className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <p>Hệ thống sẽ gửi email chứa liên kết an toàn để bạn thiết lập mật khẩu mới.</p>
+          </div>
+        )}
+
+        {isLogin && !isForgotPassword && (
+          <div className="text-right">
+            <button
+              type="button"
+              onClick={handleForgotPassword}
+              className="rounded-lg text-sm font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/35"
+            >
+              Quên mật khẩu?
+            </button>
+          </div>
+        )}
+
+        {errorMessage && (
+          <div className="rounded-2xl border border-destructive/20 bg-destructive/10 px-4 py-3 text-sm font-semibold text-destructive" role="alert">
+            {errorMessage}
+          </div>
+        )}
+
+        {successMessage && (
+          <div className="rounded-2xl border border-success/20 bg-success/10 px-4 py-3 text-sm font-semibold text-success" role="status">
+            {successMessage}
+          </div>
+        )}
+
+        <Button
+          type="submit"
+          disabled={!canSubmit}
+          className="h-11 w-full rounded-xl text-sm font-semibold"
+        >
+          {isSubmitting ? (
+            <>
+              <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
+              Đang xử lý...
+            </>
+          ) : (
+            <>
+              {submitLabel}
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </>
+          )}
+        </Button>
+      </form>
+
+      {!isForgotPassword && (
+        <>
+          <div className="my-5 flex items-center gap-3">
+            <div className="h-px flex-1 bg-border" />
+            <span className="text-xs font-semibold text-muted-foreground">Hoặc</span>
+            <div className="h-px flex-1 bg-border" />
+          </div>
+
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              window.location.href = getGoogleLoginUrl();
+            }}
+            className="h-10 w-full rounded-xl border-border bg-card text-sm text-foreground hover:bg-primary-soft"
+          >
+            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-background text-sm shadow-xs" aria-hidden="true">
+              G
+            </span>
+            Tiếp tục với Google
+          </Button>
+        </>
+      )}
+
+      <div className="mt-5 text-center text-sm">
+        {isForgotPassword ? (
+          <button
+            type="button"
+            onClick={handleBackToLogin}
+            className="rounded-lg font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/35"
+          >
+            Quay lại đăng nhập
+          </button>
+        ) : (
+          <>
+            <span className="text-muted-foreground">
+              {isLogin ? "Chưa có tài khoản?" : "Đã có tài khoản?"}
+            </span>
+            <button
+              type="button"
+              onClick={() => handleSwitchMode(!isLogin)}
+              className="ml-2 rounded-lg font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/35"
+            >
+              {isLogin ? "Đăng ký" : "Đăng nhập"}
+            </button>
+          </>
+        )}
+      </div>
+    </>
+  );
+
+  const mobileIntro = (
+    <AuthIntroPanel>
+      {renderIntroContent()}
+      <AuthContinueButton onClick={() => setMobileStep("form")} />
+    </AuthIntroPanel>
+  );
+
+  const mobileForm = (
+    <div>
+      {!isForgotPassword ? <AuthMobileHeader onBack={() => setMobileStep("intro")} /> : null}
+      <AuthFormPanel>{renderFormContent("mobile")}</AuthFormPanel>
+    </div>
+  );
+
+  return (
+    <section
+      id="auth_view_section"
+      className="relative mx-auto w-full max-w-[1180px] overflow-hidden px-4 py-6 sm:px-6 lg:px-8"
+      aria-labelledby="desktop-auth-title"
+    >
+      <div className="pointer-events-none absolute left-6 top-8 h-56 w-56 rounded-full bg-secondary-soft/70 blur-3xl" aria-hidden="true" />
+      <div className="pointer-events-none absolute bottom-6 right-4 h-72 w-72 rounded-full bg-primary-soft/80 blur-3xl" aria-hidden="true" />
+
+      {isForgotPassword ? (
+        <div className="relative lg:hidden">{mobileForm}</div>
+      ) : (
+        <AuthMobileStepper step={mobileStep} intro={mobileIntro} form={mobileForm} />
+      )}
+
+      <div className="relative hidden gap-8 lg:grid lg:grid-cols-[1.08fr_0.92fr] lg:items-stretch">
+        <m.div {...(shouldReduceMotion ? {} : slidePreset)}>
+          <AuthIntroPanel className="h-full">{renderIntroContent()}</AuthIntroPanel>
+        </m.div>
+
+        <m.div {...(shouldReduceMotion ? {} : withMotionDelay(slidePreset, 0.05))}>
+          <AuthFormPanel className="h-full">{renderFormContent("desktop")}</AuthFormPanel>
+        </m.div>
+      </div>
+    </section>
+  );
 }
 
-interface FieldProps {
-  icon: React.ReactNode;
+interface AuthFieldProps {
+  id: string;
+  icon: ReactNode;
   label: string;
   placeholder: string;
   value: string;
   onChange: (value: string) => void;
   type?: string;
+  autoComplete?: string;
+  helperText?: string;
+  helperTone?: string;
+  ariaInvalid?: boolean;
 }
 
-function Field({
+function AuthField({
+  id,
   icon,
   label,
   placeholder,
   value,
   onChange,
   type = "text",
-}: FieldProps) {
+  autoComplete,
+  helperText,
+  helperTone = "text-muted-foreground",
+  ariaInvalid,
+}: AuthFieldProps) {
+  const helperId = helperText ? `${id}-helper` : undefined;
+
   return (
-    <div className="space-y-1.5">
-      <label className="text-xs font-semibold uppercase tracking-[0.18em] text-gray-500">{label}</label>
+    <div className="space-y-2">
+      <label htmlFor={id} className="text-sm font-medium text-foreground">
+        {label}
+      </label>
       <div className="relative">
-        <div className="pointer-events-none absolute left-3.5 top-3.5 text-gray-400">{icon}</div>
-        <input
+        <div className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-primary">{icon}</div>
+        <Input
+          id={id}
           type={type}
           required
           value={value}
+          autoComplete={autoComplete}
+          aria-invalid={ariaInvalid || undefined}
+          aria-describedby={helperId}
           onChange={(event) => onChange(event.target.value)}
           placeholder={placeholder}
-          className="w-full rounded-2xl border border-gray-200 py-3 pl-10 pr-4 text-sm focus:border-[#014D2D] focus:outline-none"
+          className="border-border bg-card pl-10 font-medium placeholder:text-muted-foreground/70"
         />
       </div>
+      {helperText ? (
+        <p id={helperId} className={cn("text-xs font-medium", helperTone)}>
+          {helperText}
+        </p>
+      ) : null}
     </div>
   );
 }

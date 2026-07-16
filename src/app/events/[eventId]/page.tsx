@@ -1,9 +1,20 @@
-"use client";
+import type { Metadata } from "next";
+import { EventDetailRouteClient } from "@/app/events/[eventId]/EventDetailRouteClient";
 
-import { useParams } from "next/navigation";
-import { EventDetailApiPage } from "@/features/events/components/EventApiPages";
+interface EventDetailRouteProps {
+  params: Promise<{ eventId: string }>;
+}
 
-export default function EventDetailRoute() {
-  const { eventId } = useParams<{ eventId: string }>();
-  return <EventDetailApiPage eventId={eventId} />;
+export async function generateMetadata({ params }: EventDetailRouteProps): Promise<Metadata> {
+  const { eventId } = await params;
+
+  return {
+    title: "Chi tiết sự kiện | YOU BELONG",
+    description: `Thông tin chi tiết sự kiện ${eventId} trong cộng đồng YOU BELONG.`,
+  };
+}
+
+export default async function EventDetailRoute({ params }: EventDetailRouteProps) {
+  const { eventId } = await params;
+  return <EventDetailRouteClient eventId={eventId} />;
 }
